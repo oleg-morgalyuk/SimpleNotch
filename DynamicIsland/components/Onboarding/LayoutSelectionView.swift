@@ -35,7 +35,7 @@ struct LayoutSelectionView: View {
             HStack(alignment: .top, spacing: 16) {
                 LayoutOptionCard(
                     title: "Standard",
-                    detail: "Every feature: tabs, shelf, calendar, widgets, and more.",
+                    detail: "Every feature: tabs, shelf, timer, widgets, and more.",
                     isSelected: !useMinimalisticUI,
                     onSelect: { useMinimalisticUI = false }
                 ) {

@@ -253,9 +253,7 @@ struct LockScreenMusicPanel: View {
 
     private var usesStandardLiquidGlass: Bool {
         guard glassCustomizationMode == .standard else { return false }
-        if #available(macOS 26.0, *) {
-            return lockScreenGlassStyle == .liquid
-        }
+        return lockScreenGlassStyle == .liquid
         return false
     }
 
@@ -1553,12 +1551,10 @@ struct LockScreenMusicPanel: View {
 
     @ViewBuilder
     private var standardLiquidPanelBackdrop: some View {
-        if #available(macOS 26.0, *) {
-            GlassTextBackdrop(cornerRadius: panelCornerRadius)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-        }
+        GlassTextBackdrop(cornerRadius: panelCornerRadius)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 
     @ViewBuilder
@@ -1647,9 +1643,7 @@ struct LockScreenMusicPanel: View {
         if usesCustomLiquidGlass {
             customLiquidAlbumArtBackground(cornerRadius: cornerRadius)
         } else if usesStandardLiquidGlass {
-            if #available(macOS 26.0, *) {
-                clearLiquidGlassSurface(cornerRadius: cornerRadius)
-            }
+            clearLiquidGlassSurface(cornerRadius: cornerRadius)
         } else if shouldUseFrostedBlur {
             RoundedRectangle(cornerRadius: cornerRadius)
                 .fill(.ultraThinMaterial)
@@ -1867,7 +1861,6 @@ private struct PanelControlButton: View {
                 }
             }
         case .wiggle(let direction):
-            guard #available(macOS 14.0, *) else { return }
             wiggleToken += 1
             let angle: Double = direction == .clockwise ? 10 : -10
 
@@ -1908,21 +1901,13 @@ private struct PanelControlButton: View {
         case .replace:
             base.contentTransition(.symbolEffect(.replace))
         case .replaceAndBounce:
-            if #available(macOS 14.0, *) {
-                base
-                    .contentTransition(.symbolEffect(.replace))
-                    .symbolEffect(.bounce, value: glyph.symbolName)
-            } else {
-                base.contentTransition(.symbolEffect(.replace))
-            }
+            base
+                .contentTransition(.symbolEffect(.replace))
+                .symbolEffect(.bounce, value: glyph.symbolName)
         case .wiggle:
-            if #available(macOS 15.0, *) {
-                base
-                    .contentTransition(.symbolEffect(.replace))
-                    .symbolEffect(.wiggle.byLayer, options: .nonRepeating, value: wiggleToken)
-            } else {
-                base.contentTransition(.symbolEffect(.replace))
-            }
+            base
+                .contentTransition(.symbolEffect(.replace))
+                .symbolEffect(.wiggle.byLayer, options: .nonRepeating, value: wiggleToken)
         }
     }
 

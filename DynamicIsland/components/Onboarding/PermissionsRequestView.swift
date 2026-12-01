@@ -21,16 +21,13 @@
  */
 
 import SwiftUI
-import AVFoundation
 import EventKit
 
 /// Explains each permission before asking for it. Every row is optional.
 struct OnboardingPermissionsView: View {
-    let requestCamera: () async -> Void
     let requestCalendar: () async -> Void
 
     @ObservedObject private var accessibility = AccessibilityPermissionStore.shared
-    @State private var cameraStatus = AVCaptureDevice.authorizationStatus(for: .video)
     @State private var calendarStatus = EKEventStore.authorizationStatus(for: .event)
 
     var body: some View {
@@ -48,7 +45,7 @@ struct OnboardingPermissionsView: View {
                     systemName: "accessibility",
                     tint: .blue,
                     title: "Accessibility",
-                    detail: "Replaces the system volume, brightness, and keyboard HUDs with Atoll's own.",
+                    detail: "Replaces the system volume, brightness, and keyboard HUDs with Simple Notch's own.",
                     state: accessibility.isAuthorized ? .allowed : .notDetermined,
                     onAllow: { accessibility.requestAuthorizationPrompt() },
                     onOpenSettings: { accessibility.openSystemSettings() }
@@ -68,21 +65,6 @@ struct OnboardingPermissionsView: View {
                     },
                     onOpenSettings: { openPrivacySettings("Privacy_Calendars") }
                 )
-                Divider().padding(.leading, 58)
-                PermissionRow(
-                    systemName: "camera.fill",
-                    tint: .green,
-                    title: "Camera",
-                    detail: "Powers the mirror so you can check your look. Nothing is recorded or stored.",
-                    state: cameraState,
-                    onAllow: {
-                        Task {
-                            await requestCamera()
-                            refreshStatuses()
-                        }
-                    },
-                    onOpenSettings: { openPrivacySettings("Privacy_Camera") }
-                )
             }
             .onboardingCardBackground()
             .frame(maxWidth: 480)
@@ -96,21 +78,12 @@ struct OnboardingPermissionsView: View {
         }
     }
 
-    private var cameraState: PermissionRow.State {
-        switch cameraStatus {
-        case .authorized: .allowed
-        case .notDetermined: .notDetermined
-        default: .denied
-        }
-    }
-
     private var calendarState: PermissionRow.State {
         if CalendarAccess.canRead(calendarStatus) { return .allowed }
         return CalendarAccess.canRequest(calendarStatus) ? .notDetermined : .denied
     }
 
     private func refreshStatuses() {
-        cameraStatus = AVCaptureDevice.authorizationStatus(for: .video)
         calendarStatus = EKEventStore.authorizationStatus(for: .event)
         accessibility.refreshStatus()
     }

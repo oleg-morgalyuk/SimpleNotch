@@ -31,18 +31,16 @@ final class DoNotDisturbManager: ObservableObject {
     @Published var currentFocusModeIdentifier: String = ""
 
     // Used by the brief-toast UI to show an ON toast when the active mode switches while Focus stays enabled.
-    @Published var focusToastTrigger: UUID = UUID()
 
     /// When the current brief "On" toast started: Focus turning on or switching
     /// mode. The indicator view is torn down whenever a HUD or another live
     /// activity takes the closed notch and is rebuilt afterwards, so it reads
     /// this to tell a toast that is still due from one that already played.
-    private(set) var focusToastStartedAt: Date = .distantPast
-
-    /// Briefly `true` after focus turns OFF while toast mode is enabled,
-    /// keeping the standalone DoNotDisturbLiveActivity mounted long enough
-    /// for the "Off" dismissal animation to play out.
-    @Published private(set) var isFocusToastDismissing: Bool = false
+    /// The change being announced in the notch right now, if any.
+    @Published private(set) var focusAlert: FocusAlert?
+    private var focusAlertTask: Task<Void, Never>?
+    private var monitoringStartedAt: Date = .distantPast
+    private var pendingFocusOffTask: Task<Void, Never>?
 
     private let notificationCenter = DistributedNotificationCenter.default()
     private let metadataExtractionQueue = DispatchQueue(label: "com.dynamicisland.focus.metadata", qos: .userInitiated)
@@ -74,10 +72,10 @@ final class DoNotDisturbManager: ObservableObject {
     /// Delayed task that clears retained metadata after the OFF animation completes.
     private var metadataClearTask: Task<Void, Never>?
 
-    /// Task that resets `isFocusToastDismissing` after the OFF toast animation.
-    private var toastDismissTask: Task<Void, Never>?
-
     private init() {
+        focusLogStream.onEvent = { [weak self] event in
+            self?.handleLogEvent(event)
+        }
         focusLogStream.onMetadataUpdate = { [weak self] identifier, name in
             self?.handleLogMetadataUpdate(identifier: identifier, name: name)
         }
@@ -118,6 +116,7 @@ final class DoNotDisturbManager: ObservableObject {
         )
 
         isMonitoring = true
+        monitoringStartedAt = Date()
         applyMonitoringModeChange(Defaults[.focusMonitoringMode])
     }
 
@@ -133,7 +132,9 @@ final class DoNotDisturbManager: ObservableObject {
         stateVerificationTask = nil
         metadataClearTask?.cancel()
         metadataClearTask = nil
-        cancelFocusToastDismiss()
+        focusAlertTask?.cancel()
+        pendingFocusOffTask?.cancel()
+        focusAlert = nil
         isMonitoring = false
 
         DispatchQueue.main.async {
@@ -183,9 +184,6 @@ final class DoNotDisturbManager: ObservableObject {
             // mode set by the log-stream or notification handler.
             if usableIdentifier == nil && usableName == nil {
                 if let isActive = isActive, isActive != previousActive {
-                    if isActive {
-                        self.focusToastStartedAt = Date()
-                    }
                     withAnimation(.smooth(duration: 0.25)) {
                         self.isDoNotDisturbActive = isActive
                     }
@@ -194,6 +192,8 @@ final class DoNotDisturbManager: ObservableObject {
                         self.currentFocusModeIdentifier = FocusModeType.doNotDisturb.rawValue
                         self.currentFocusModeName = FocusModeType.doNotDisturb.displayName
                     }
+                    self.announceFocus(isOn: isActive)
+                    if !isActive { self.scheduleMetadataClear() }
                     debugPrint("[DoNotDisturbManager] Focus active-only update -> source: \(source) | isActive: \(isActive)")
                 }
                 return
@@ -260,9 +260,12 @@ final class DoNotDisturbManager: ObservableObject {
             }
 
             // If Focus remains active and the mode switches (e.g., DND -> Sleep), trigger an ON toast for the new mode.
-            if isActive == nil, previousActive == true, identifierChanged {
-                self.focusToastStartedAt = Date()
-                self.focusToastTrigger = UUID()
+
+            // A new state, or another Focus taking over from the current one.
+            if shouldToggleActive {
+                self.announceFocus(isOn: isActive == true)
+            } else if previousActive, identifierChanged, isActive != false {
+                self.announceFocus(isOn: true)
             }
 
             if identifierChanged || nameChanged || shouldToggleActive {
@@ -271,9 +274,6 @@ final class DoNotDisturbManager: ObservableObject {
 
             guard let isActive = isActive, shouldToggleActive else { return }
 
-            if isActive {
-                self.focusToastStartedAt = Date()
-            }
             withAnimation(.smooth(duration: 0.25)) {
                 self.isDoNotDisturbActive = isActive
             }
@@ -284,12 +284,10 @@ final class DoNotDisturbManager: ObservableObject {
                 self.currentFocusModeIdentifier = previousIdentifier
                 self.currentFocusModeName = previousName
                 self.scheduleMetadataClear()
-                self.beginFocusToastDismissIfNeeded()
             } else {
                 // Focus turned ON — cancel any pending metadata clear and toast dismiss.
                 self.metadataClearTask?.cancel()
                 self.metadataClearTask = nil
-                self.cancelFocusToastDismiss()
             }
 
             // Start or stop periodic verification based on new state.
@@ -322,7 +320,6 @@ final class DoNotDisturbManager: ObservableObject {
                         self.isDoNotDisturbActive = false
                     }
                     self.scheduleMetadataClear()
-                    self.beginFocusToastDismissIfNeeded()
                     debugPrint("[DoNotDisturbManager] State verification: focus no longer active, resetting.")
                     break
                 }
@@ -355,6 +352,42 @@ final class DoNotDisturbManager: ObservableObject {
         return !assertions.isEmpty
     }
 
+    private static let focusAlertDuration: Duration = .milliseconds(2500)
+
+    private func announceFocus(isOn: Bool) {
+        // The state found at launch is not a change.
+        guard Date().timeIntervalSince(monitoringStartedAt) > 3 else { return }
+        let alert = FocusAlert(identifier: currentFocusModeIdentifier, name: currentFocusModeName, isOn: isOn)
+
+        focusAlertTask?.cancel()
+        withAnimation(TrackPeek.animation) { focusAlert = alert }
+        focusAlertTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: Self.focusAlertDuration)
+            guard !Task.isCancelled, let self else { return }
+            withAnimation(TrackPeek.animation) { self.focusAlert = nil }
+        }
+    }
+
+    private func handleLogEvent(_ event: FocusLogEvent) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            if event.isStarting {
+                self.pendingFocusOffTask?.cancel()
+                self.publishMetadata(identifier: event.identifier, name: nil, isActive: true, source: "log-event")
+                return
+            }
+            // Switching modes logs the old one stopping and the new one starting.
+            // Wait a moment so that reads as one change, not as Off then On.
+            guard self.currentFocusModeIdentifier.isEmpty || self.currentFocusModeIdentifier == event.identifier else { return }
+            self.pendingFocusOffTask?.cancel()
+            self.pendingFocusOffTask = Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .milliseconds(600))
+                guard !Task.isCancelled else { return }
+                self?.publishMetadata(identifier: nil, name: nil, isActive: false, source: "log-event")
+            }
+        }
+    }
+
     private func scheduleMetadataClear() {
         metadataClearTask?.cancel()
         metadataClearTask = Task { @MainActor [weak self] in
@@ -363,32 +396,6 @@ final class DoNotDisturbManager: ObservableObject {
             self.currentFocusModeIdentifier = ""
             self.currentFocusModeName = ""
         }
-    }
-
-    /// Sets `isFocusToastDismissing` to `true` for ~2.5 seconds when focus turns
-    /// OFF while toast mode is enabled. This keeps the standalone DND live activity
-    /// mounted long enough for the "Off" toast animation, without permanently
-    /// occupying the live-activity slot.
-    private func beginFocusToastDismissIfNeeded() {
-        guard Defaults[.focusIndicatorNonPersistent] else { return }
-
-        toastDismissTask?.cancel()
-        isFocusToastDismissing = true
-
-        toastDismissTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .milliseconds(2500))
-            guard !Task.isCancelled, let self else { return }
-            withAnimation(.smooth(duration: 0.25)) {
-                self.isFocusToastDismissing = false
-            }
-        }
-    }
-
-    /// Cancels any in-progress toast dismiss countdown (e.g. when focus turns back ON).
-    private func cancelFocusToastDismiss() {
-        toastDismissTask?.cancel()
-        toastDismissTask = nil
-        isFocusToastDismissing = false
     }
 
     private func handleLogMetadataUpdate(identifier: String?, name: String?) {
@@ -545,7 +552,9 @@ private extension DoNotDisturbManager {
     func applyMonitoringModeChange(_ mode: FocusMonitoringMode) {
         guard isMonitoring else { return }
 
-        if mode == .useDevTools {
+        // Reading the assertions file needs Full Disk Access. Without it that
+        // mode would silently report nothing, so follow the log instead.
+        if mode == .useDevTools || !FullDiskAccessAuthorization.hasPermission() {
             stopAssertionsPolling()
             focusLogStream.start()
             checkInitialFocusStateViaLog()
@@ -793,6 +802,13 @@ private extension DoNotDisturbManager {
 
         publishMetadata(identifier: identifier, name: name, isActive: isActive, source: "assertions-poll")
     }
+}
+
+/// One Focus change to show in the notch.
+struct FocusAlert: Equatable {
+    let identifier: String
+    let name: String
+    let isOn: Bool
 }
 
 // MARK: - Focus Mode Types
@@ -1251,6 +1267,7 @@ private final class FocusLogStream {
     private var lastName: String?
 
     var onMetadataUpdate: ((String?, String?) -> Void)?
+    var onEvent: ((FocusLogEvent) -> Void)?
 
     func start() {
         queue.async { [weak self] in
@@ -1365,6 +1382,18 @@ private final class FocusLogStream {
 
         if trimmed.lowercased().contains("error") && trimmed.lowercased().contains("predicate") {
             debugPrint("[FocusLogStream] log stream error: \(trimmed)")
+        }
+
+        // State changes carry both the mode and whether it started or stopped.
+        if let event = FocusLogEvent.parse(trimmed) {
+            if event.isStarting {
+                metadataLock.lock()
+                lastIdentifier = event.identifier
+                lastName = nil
+                metadataLock.unlock()
+            }
+            onEvent?(event)
+            return
         }
 
         // Clear only when logs explicitly indicate no active mode (helps avoid wiping state during transitions).

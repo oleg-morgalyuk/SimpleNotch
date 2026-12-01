@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Fork:** Atoll 3.1.0 is now developed as Simple Notch, with its own app icon, bundle identifier and data folders. It starts with default settings and asks for permissions again.
+- **Requirements:** macOS 26 or later.
+- **Updates:** In-app updates are off until Simple Notch has its own update feed.
+- **Home:** The open notch shows only the player. When nothing is playing it shows today's events and your reminders for today, which you can tick off.
+- **Media:** The player has a Favorite star by default, for adding or removing the Apple Music track from your favorites. The default row is now Favorite, Previous, Play, Next and Media Output.
+- **Media:** When the track changes, the closed notch expands around a larger artwork with the title and artist, then folds back. Choose 1 to 4 seconds (2 by default) under Settings, Media, Sneak peek. It is on by default; turn it off or pick another style under Settings, Media, Sneak peek.
+- **Focus:** When a Focus changes, the notch shows its icon, name and On or Off for a moment, over music too. After that a small icon stays only while nothing else is showing. The label and brief toast settings are gone.
+
+### Fixed
+- **Focus:** Focus changes are picked up without Full Disk Access.
+- **Privacy:** The Focus icon no longer takes the place of the camera and microphone indicators.
+
+### Removed
+- **Tools:** Calendar view in the notch, color picker, Keep Awake, screen and keyboard cleaning, mirror, terminal, notes, Screen Assistant and the per-app volume mixer. Calendar access, reminders and lock screen calendar widgets stay.
+
+<!-- Changes inherited from Atoll that were unreleased at the time of the fork follow. -->
+
 ### Added
 - **Lyrics:** With the Apple Music media source, timed lyrics saved on the track itself are used first, and plain ones when no online source has lyrics. (#958)
 - **Lyrics:** The Sweep highlight follows each word's real timing when the lyrics have it (NetEase fallback or enhanced LRC tags) instead of estimating it from word length. (#959)

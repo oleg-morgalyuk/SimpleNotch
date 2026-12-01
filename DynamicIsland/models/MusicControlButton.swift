@@ -38,12 +38,14 @@ enum MusicControlButton: String, CaseIterable, Identifiable, Codable, Defaults.S
 
     static let slotCount = 5
 
+    /// Favorite on the left and the output picker on the right, as in the
+    /// expanded Apple Music player on iPhone.
     static let defaultLayout: [MusicControlButton] = [
-        .shuffle,
+        .likeTrack,
         .trackBackward,
         .playPause,
         .trackForward,
-        .repeatMode
+        .mediaOutput
     ]
 
     static let minimalLayout: [MusicControlButton] = [
@@ -133,7 +135,7 @@ enum MusicControlButton: String, CaseIterable, Identifiable, Codable, Defaults.S
         case .lyrics:
             return "quote.bubble"
         case .likeTrack:
-            return "heart"
+            return "star"
         case .seekBackward:
             return "gobackward.10"
         case .seekForward:

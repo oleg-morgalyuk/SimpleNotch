@@ -453,9 +453,7 @@ struct MusicControlsView: View {
     @Default(.showMediaOutputControl) private var showMediaOutputControl
     @Default(.musicSkipBehavior) private var musicSkipBehavior
     @Default(.enableLyrics) private var enableLyrics
-    @Default(.showCalendar) private var showCalendar
     @State private var songInfoHeight: CGFloat = 0
-    @Default(.showCalendarBesideMusicPlayer) private var showCalendarBesideMusicPlayer
     private let seekInterval: TimeInterval = 10
 
     var body: some View {
@@ -524,47 +522,6 @@ struct MusicControlsView: View {
                 frameWidth: width
             )
             .fontWeight(.medium)
-            if enableLyrics && showCalendar && showCalendarBesideMusicPlayer {
-                let transition = AnyTransition.asymmetric(
-                    insertion: .move(edge: .bottom).combined(with: .opacity),
-                    removal: .move(edge: .top).combined(with: .opacity)
-                )
-
-                let line = musicManager.currentLyrics.trimmingCharacters(in: .whitespacesAndNewlines)
-                let isInstrumentalBreak = musicManager.isInInstrumentalBreak
-
-                if isInstrumentalBreak {
-                    // The track is between verses, so mark it the way the side
-                    // panel does instead of leaving a hole in the layout. Driven
-                    // by the break itself rather than by the line being blank:
-                    // during an intro there is no current line to blank out, so
-                    // testing the text would miss it.
-                    InstrumentalBreakNotes(fontSize: 10, weight: .regular)
-                        .foregroundStyle(.white.opacity(0.7))
-                    .padding(.top, 2)
-                    .transition(transition)
-                }
-
-                if !isInstrumentalBreak, !line.isEmpty {
-                    let lyricsBinding = Binding<String>(
-                        get: { musicManager.currentLyrics },
-                        set: { _ in }
-                    )
-
-                    MarqueeText(
-                        lyricsBinding,
-                        font: .system(size: 12, weight: .regular),
-                        nsFont: .headline,
-                        textColor: .white.opacity(0.7),
-                        minDuration: 0.35,
-                        frameWidth: width
-                    )
-                    .padding(.top, 2)
-                    .id(line)
-                    .transition(transition)
-                    .animation(.easeInOut(duration: 0.32), value: line)
-                }
-            }
         }
     }
 
@@ -910,20 +867,14 @@ struct MusicControlsView: View {
 
 struct NotchHomeView: View {
     @EnvironmentObject var vm: DynamicIslandViewModel
-    @ObservedObject var webcamManager = WebcamManager.shared
-    @ObservedObject var batteryModel = BatteryStatusViewModel.shared
     @ObservedObject var coordinator = DynamicIslandViewCoordinator.shared
     @ObservedObject private var extensionNotchExperienceManager = ExtensionNotchExperienceManager.shared
     @ObservedObject private var musicManager = MusicManager.shared
     @Default(.showStandardMediaControls) private var showStandardMediaControls
     @Default(.autoHideInactiveNotchMediaPlayer) private var autoHideInactiveNotchMediaPlayer
-    @Default(.showCalendar) private var showCalendar
-    @Default(.showCalendarBesideMusicPlayer) private var showCalendarBesideMusicPlayer
     @Default(.enableLyrics) private var enableLyrics
     @Default(.lyricsPanelWidth) private var lyricsPanelWidth
     @Default(.lyricsPanelOffset) private var lyricsPanelOffset
-    @State private var showCalendarDeferred = false
-    @State private var calendarSyncGeneration = 0
     let albumArtNamespace: Namespace.ID
 
     /// Whether the music player should actively display (enabled AND has real content).
@@ -931,42 +882,13 @@ struct NotchHomeView: View {
         showStandardMediaControls && (!autoHideInactiveNotchMediaPlayer || musicManager.hasActiveSession)
     }
 
-    /// The calendar can be kept off the home view while the player is on it (#920).
-    private var showsCalendarBesidePlayer: Bool {
-        showCalendar && showCalendarBesideMusicPlayer
-    }
-
-    private var shouldShowSideLyrics: Bool {
-        shouldShowMusicPlayer && enableLyrics && !showsCalendarBesidePlayer
-    }
-    
     var body: some View {
         Group {
             if !coordinator.firstLaunch {
                 mainContent
-                    .onAppear {
-                        syncCalendarDeferred()
-                    }
-                    .onChange(of: showCalendar) { _, newValue in
-                        syncCalendarDeferred()
-                    }
             }
         }
         .transition(.opacity)
-    }
-
-    private func syncCalendarDeferred() {
-        guard showCalendar else {
-            showCalendarDeferred = false
-            calendarSyncGeneration &+= 1
-            return
-        }
-        let generation = calendarSyncGeneration
-        DispatchQueue.main.async {
-            if generation == calendarSyncGeneration {
-                showCalendarDeferred = true
-            }
-        }
     }
 
     private var mainContent: some View {
@@ -980,44 +902,13 @@ struct NotchHomeView: View {
                 } else {
                     MinimalisticMusicPlayerView(albumArtNamespace: albumArtNamespace)
                 }
-            } else if shouldShowSideLyrics {
+            } else if shouldShowMusicPlayer && enableLyrics {
                 sideLyricsContent
+            } else if shouldShowMusicPlayer {
+                MusicPlayerView(albumArtNamespace: albumArtNamespace)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             } else {
-                HStack(alignment: .top, spacing: SideLyricsLayout.hStackSpacing) {
-                    // Normal mode: Show full music player with optional calendar and webcam
-                    if shouldShowMusicPlayer {
-                        MusicPlayerView(albumArtNamespace: albumArtNamespace)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-
-                    if showCalendar && showCalendarDeferred
-                        && (!shouldShowMusicPlayer || showCalendarBesideMusicPlayer) {
-                        Group {
-                            if shouldShowMusicPlayer {
-                                CalendarView()
-                            } else {
-                                StandaloneCalendarView()
-                            }
-                        }
-                        .frame(
-                            maxWidth: sharesRowWithPlayerAndMirror ? HomeWidgetsLayout.calendarWidth : .infinity,
-                            alignment: .leading
-                        )
-                        .onHover { isHovering in
-                            vm.isHoveringCalendar = isHovering
-                        }
-                        .environmentObject(vm)
-                    }
-
-                    if mirrorIsVisible {
-                        if sharesRowWithPlayerAndMirror {
-                            cameraPreview
-                                .frame(width: HomeWidgetsLayout.mirrorWidth)
-                        } else {
-                            cameraPreview
-                        }
-                    }
-                }
+                TodayView()
             }
         }
         .transition(.opacity.animation(.smooth.speed(0.9))
@@ -1036,29 +927,7 @@ struct NotchHomeView: View {
                 .frame(width: max(0, lyricsPanelWidth), alignment: .topLeading)
                 .padding(.leading, max(0, -lyricsPanelOffset))
                 .offset(x: lyricsPanelOffset)
-
-            if mirrorIsVisible {
-                cameraPreview
-                    .frame(minWidth: SideLyricsLayout.minimumMirrorWidth, maxWidth: .infinity)
-            }
         }
-    }
-
-    /// The player, the calendar and the mirror all share the row, so the calendar
-    /// and the mirror keep fixed columns and the player takes the rest (#447).
-    private var sharesRowWithPlayerAndMirror: Bool {
-        shouldShowMusicPlayer && showsCalendarBesidePlayer && mirrorIsVisible
-    }
-
-    private var mirrorIsVisible: Bool {
-        Defaults[.showMirror] && webcamManager.cameraAvailable && vm.notchState == .open
-    }
-
-    private var cameraPreview: some View {
-        CameraPreviewView(webcamManager: webcamManager)
-            .scaledToFit()
-            .opacity(vm.notchState == .closed ? 0 : 1)
-            .blur(radius: vm.notchState == .closed ? 20 : 0)
     }
 
     private var minimalisticOverridePayload: ExtensionNotchExperiencePayload? {

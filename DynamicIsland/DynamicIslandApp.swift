@@ -31,17 +31,11 @@ struct DynamicNotchApp: App {
     @Environment(\.openWindow) var openWindow
 
     let updaterController: SPUStandardUpdaterController
-    /// Retained delegate instance that dynamically selects the Sparkle feed URL
-    /// based on the user's update channel preference.
-    private let updaterDelegate = AtollUpdaterDelegate()
-
     init() {
         // Skip Sparkle's launch-time update check during UI testing.
-        // The AtollUpdaterDelegate overrides the feed URL at runtime
-        // based on the user's selected update channel.
         updaterController = SPUStandardUpdaterController(
-            startingUpdater: !AppRuntimeEnvironment.isUITesting,
-            updaterDelegate: updaterDelegate, userDriverDelegate: nil)
+            startingUpdater: AppUpdates.isConfigured && !AppRuntimeEnvironment.isUITesting,
+            updaterDelegate: nil, userDriverDelegate: nil)
 
         // Initialize the settings window controller with the updater controller
         SettingsWindowController.shared.setUpdaterController(updaterController)
@@ -52,9 +46,11 @@ struct DynamicNotchApp: App {
             Button("Settings") {
                 SettingsWindowController.shared.showWindow()
             }
-            CheckForUpdatesView(updater: updaterController.updater)
+            if AppUpdates.isConfigured {
+                CheckForUpdatesView(updater: updaterController.updater)
+            }
             Divider()
-            Button("Restart Atoll") {
+            Button("Restart Simple Notch") {
                 guard let bundleIdentifier = Bundle.main.bundleIdentifier else { return }
 
                 let workspace = NSWorkspace.shared
@@ -109,7 +105,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     var whatsNewWindow: NSWindow?
     var timer: Timer?
     let calendarManager = CalendarManager.shared
-    let webcamManager = WebcamManager.shared
     let dndManager = DoNotDisturbManager.shared  // NEW: DND detection
     let bluetoothAudioManager = BluetoothAudioManager.shared  // NEW: Bluetooth audio detection
     let networkConnectivityManager = NetworkConnectivityManager.shared
@@ -136,7 +131,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     // Block-based AudioTap observers, kept with their center so they can be removed by token
     private var audioTapObserverTokens: [(center: NotificationCenter, token: NSObjectProtocol)] = []
 //    let calendarManager = CalendarManager.shared
-//    let webcamManager = WebcamManager.shared
 //    var closeNotchWorkItem: DispatchWorkItem?
 //    private var previousScreens: [NSScreen]?
 //    private var onboardingWindowController: NSWindowController?
@@ -298,10 +292,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         // synchronously here so it is never left frozen. (See issue #568.)
         SystemOSDManager.resumeOSDUIHelperForTermination()
 
-        // Exit cleaning mode — clean-keyboard especially, so the process can never die holding
-        // the event tap and lock the keyboard.
-        KeyboardCleaningManager.shared.stop()
-        ScreenCleaningManager.shared.stop()
 
         // Cancel any pending window size updates
         windowSizeUpdateWorkItem?.cancel()
@@ -461,7 +451,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         let hostingView = FirstMouseHostingView(
             rootView: ContentView()
                 .environmentObject(viewModel)
-                .environmentObject(webcamManager)
                 //.moveToSky()
         )
         // The notch window is sized and centred only by `resizeWindow`. With the
@@ -757,11 +746,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         
         // Migrate legacy progress bar settings
         Defaults.Keys.migrateProgressBarStyle()
-        Defaults.Keys.migrateMusicAuxControls()
-        Defaults.Keys.migrateMusicControlSlots()
+        Defaults.Keys.addFavoriteControlIfNeeded()
         Defaults.Keys.migrateCapsLockTintMode()
         Defaults.Keys.migrateThirdPartyDDCIntegration()
-        Defaults.Keys.migrateAIProviderKeysToKeychain()
         Defaults.Keys.migrateClipboardShortcutToV()
 
         Defaults.publisher(.enableThirdPartyDDCIntegration, options: [])
@@ -876,13 +863,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             }
             .store(in: &cancellables)
 
-        coordinator.$notesLayoutState
-            .removeDuplicates()
-            .sink { [weak self] _ in
-                self?.updateWindowSizeIfNeeded()
-            }
-            .store(in: &cancellables)
-
         // The timer tab's height follows its presets and whether a timer is
         // running. Both publishers fire before the value changes, so resize on
         // the next turn of the run loop.
@@ -926,32 +906,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             self?.debouncedUpdateWindowSize()
         }.store(in: &cancellables)
 
-        // The calendar's view mode decides the notch height. Applied through the
-        // tab-switch path, which resizes at once and without animating: this is
-        // the direct response to a click, and the content and vm.notchSize both
-        // change on one frame, so a tweened window would be the only thing
-        // out of step.
-        Defaults.publisher(.calendarViewMode, options: []).sink { [weak self] _ in
-            DispatchQueue.main.async {
-                self?.updateWindowSizeForTabSwitch()
-            }
-        }.store(in: &cancellables)
-
         Defaults.publisher(.openNotchWidth, options: []).sink { [weak self] _ in
             self?.debouncedUpdateWindowSize()
         }.store(in: &cancellables)
 
         // The island's top margin is part of the window height on non-notch displays.
         Defaults.publisher(.dynamicIslandTopMargin, options: []).sink { [weak self] _ in
-            self?.debouncedUpdateWindowSize()
-        }.store(in: &cancellables)
-
-        // Observe terminal settings changes
-        Defaults.publisher(.enableTerminalFeature, options: []).sink { [weak self] _ in
-            self?.debouncedUpdateWindowSize()
-        }.store(in: &cancellables)
-
-        Defaults.publisher(.terminalMaxHeightFraction, options: []).sink { [weak self] _ in
             self?.debouncedUpdateWindowSize()
         }.store(in: &cancellables)
 
@@ -987,24 +947,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }.store(in: &cancellables)
 
         Defaults.publisher(.enableClipboardManager, options: []).sink { [weak self] _ in
-            Task { @MainActor [weak self] in
-                self?.updateFeatureShortcutAvailability()
-            }
-        }.store(in: &cancellables)
-
-        Defaults.publisher(.enableColorPickerFeature, options: []).sink { [weak self] _ in
-            Task { @MainActor [weak self] in
-                self?.updateFeatureShortcutAvailability()
-            }
-        }.store(in: &cancellables)
-
-        Defaults.publisher(.enableScreenAssistant, options: []).sink { [weak self] _ in
-            Task { @MainActor [weak self] in
-                self?.updateFeatureShortcutAvailability()
-            }
-        }.store(in: &cancellables)
-
-        Defaults.publisher(.enableCaffeinate, options: []).sink { [weak self] _ in
             Task { @MainActor [weak self] in
                 self?.updateFeatureShortcutAvailability()
             }
@@ -1197,7 +1139,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func installTopMenuItemsIfNeeded() {
         guard let mainMenu = NSApp.mainMenu else { return }
-        if mainMenu.items.contains(where: { $0.identifier?.rawValue == "Atoll.Focus.Menu" }) {
+        if mainMenu.items.contains(where: { $0.identifier?.rawValue == "SimpleNotch.Focus.Menu" }) {
             updateFocusMenuState()
             return
         }
@@ -1205,7 +1147,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         let insertionIndex = preferredMenuInsertionIndex(in: mainMenu)
 
         let focusMenuItem = NSMenuItem(title: String(localized: "Focus"), action: nil, keyEquivalent: "")
-        focusMenuItem.identifier = NSUserInterfaceItemIdentifier("Atoll.Focus.Menu")
+        focusMenuItem.identifier = NSUserInterfaceItemIdentifier("SimpleNotch.Focus.Menu")
         let focusSubmenu = NSMenu(title: focusMenuItem.title)
 
         let withoutDevTools = NSMenuItem(
@@ -1231,7 +1173,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         focusUseDevToolsMenuItem = useDevTools
 
         let accessibilityMenuItem = NSMenuItem(title: String(localized: "Accessibility"), action: nil, keyEquivalent: "")
-        accessibilityMenuItem.identifier = NSUserInterfaceItemIdentifier("Atoll.Accessibility.Menu")
+        accessibilityMenuItem.identifier = NSUserInterfaceItemIdentifier("SimpleNotch.Accessibility.Menu")
         let accessibilitySubmenu = NSMenu(title: accessibilityMenuItem.title)
 
         let requestAccessibility = NSMenuItem(
@@ -1254,7 +1196,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         mainMenu.insertItem(accessibilityMenuItem, at: insertionIndex + 1)
 
         let permissionsMenuItem = NSMenuItem(title: String(localized: "Permissions"), action: nil, keyEquivalent: "")
-        permissionsMenuItem.identifier = NSUserInterfaceItemIdentifier("Atoll.Permissions.Menu")
+        permissionsMenuItem.identifier = NSUserInterfaceItemIdentifier("SimpleNotch.Permissions.Menu")
         let permissionsSubmenu = NSMenu(title: permissionsMenuItem.title)
 
         let requestFullDisk = NSMenuItem(
@@ -1286,11 +1228,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         mainMenu.insertItem(permissionsMenuItem, at: insertionIndex + 2)
 
         let toolsMenuItem = NSMenuItem(title: String(localized: "Tools"), action: nil, keyEquivalent: "")
-        toolsMenuItem.identifier = NSUserInterfaceItemIdentifier("Atoll.Tools.Menu")
+        toolsMenuItem.identifier = NSUserInterfaceItemIdentifier("SimpleNotch.Tools.Menu")
         let toolsSubmenu = NSMenu(title: toolsMenuItem.title)
 
         let loggingLevelItem = NSMenuItem(title: String(localized: "Logging Level"), action: nil, keyEquivalent: "")
-        loggingLevelItem.identifier = NSUserInterfaceItemIdentifier("Atoll.Tools.LoggingLevel")
+        loggingLevelItem.identifier = NSUserInterfaceItemIdentifier("SimpleNotch.Tools.LoggingLevel")
         let loggingLevelSubmenu = NSMenu(title: loggingLevelItem.title)
         
         // Dispatched by tag, so the titles are safe to localize.
@@ -1386,9 +1328,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         
         // Look these up by identifier: the titles are localized.
         guard let mainMenu = NSApp.mainMenu,
-              let toolsItem = mainMenu.items.first(where: { $0.identifier?.rawValue == "Atoll.Tools.Menu" }),
+              let toolsItem = mainMenu.items.first(where: { $0.identifier?.rawValue == "SimpleNotch.Tools.Menu" }),
               let toolsMenu = toolsItem.submenu,
-              let loggingItem = toolsMenu.items.first(where: { $0.identifier?.rawValue == "Atoll.Tools.LoggingLevel" }),
+              let loggingItem = toolsMenu.items.first(where: { $0.identifier?.rawValue == "SimpleNotch.Tools.LoggingLevel" }),
               let loggingSubmenu = loggingItem.submenu else { return }
               
         for item in loggingSubmenu.items {
@@ -1398,7 +1340,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func exportLogs() {
         let savePanel = NSSavePanel()
-        savePanel.nameFieldStringValue = "Atoll_Logs.zip"
+        savePanel.nameFieldStringValue = "Simple Notch_Logs.zip"
         savePanel.title = String(localized: "Export Logs & Crash Reports")
         
         savePanel.begin { response in
@@ -1412,7 +1354,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                     let logsFile = tempDir.appendingPathComponent("app_logs.txt")
                     let logProcess = Process()
                     logProcess.executableURL = URL(fileURLWithPath: "/usr/bin/log")
-                    logProcess.arguments = ["show", "--predicate", "subsystem == 'com.Ebullioscopic.Atoll' OR subsystem == 'com.Ebullioscopic.Atoll.dev'", "--info", "--debug", "--last", "2d"]
+                    logProcess.arguments = ["show", "--predicate", "subsystem == 'io.github.oleg-morgalyuk.SimpleNotch' OR subsystem == 'io.github.oleg-morgalyuk.SimpleNotch.dev'", "--info", "--debug", "--last", "2d"]
                     
                     let pipe = Pipe()
                     logProcess.standardOutput = pipe
@@ -1424,13 +1366,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                     
                     let diagDir = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Logs/DiagnosticReports")
                     let allFiles = (try? FileManager.default.contentsOfDirectory(at: diagDir, includingPropertiesForKeys: nil)) ?? []
-                    for file in allFiles where file.lastPathComponent.contains("Atoll") {
+                    for file in allFiles where file.lastPathComponent.contains("SimpleNotch") {
                         try? FileManager.default.copyItem(at: file, to: tempDir.appendingPathComponent(file.lastPathComponent))
                     }
                     
                     let sysDiagDir = URL(fileURLWithPath: "/Library/Logs/DiagnosticReports")
                     let sysFiles = (try? FileManager.default.contentsOfDirectory(at: sysDiagDir, includingPropertiesForKeys: nil)) ?? []
-                    for file in sysFiles where file.lastPathComponent.contains("Atoll") {
+                    for file in sysFiles where file.lastPathComponent.contains("SimpleNotch") {
                         try? FileManager.default.copyItem(at: file, to: tempDir.appendingPathComponent(file.lastPathComponent))
                     }
                     
@@ -1506,16 +1448,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 } else {
                     NotificationCenter.default.post(name: NSNotification.Name("ToggleClipboardPopover"), object: nil)
                 }
-            case .separateTab:
-                if vm.notchState == .closed {
-                    vm.open(target: .notes)
-                } else {
-                    if coordinator.currentView == .notes {
-                        vm.close()
-                    } else {
-                        coordinator.currentView = .notes
-                    }
-                }
             case .notchTab:
                 // Act on the notch under the cursor, matching toggleNotchOpen: with
                 // showOnAllDisplays the rendered windows use viewModels[screen], so mutating
@@ -1545,54 +1477,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
-        KeyboardShortcuts.onKeyDown(for: .colorPickerPanel) {
-            guard Defaults[.enableShortcuts], Defaults[.enableColorPickerFeature] else { return }
-            ColorPickerPanelManager.shared.toggleColorPickerPanel()
-        }
-
-        KeyboardShortcuts.onKeyDown(for: .toggleCaffeinate) {
-            guard Defaults[.enableShortcuts], Defaults[.enableCaffeinate] else { return }
-            CaffeinateManager.shared.toggle()
-        }
-
-        KeyboardShortcuts.onKeyDown(for: .toggleTerminalTab) { [weak self] in
-            guard let self else { return }
-            guard Defaults[.enableShortcuts], Defaults[.enableTerminalFeature] else { return }
-
-            // A popped-out terminal lives in its own window; bring that forward.
-            if TerminalManager.shared.isPoppedOut {
-                TerminalManager.shared.popOut()
-                return
-            }
-
-            if vm.notchState == .closed {
-                closeNotchWorkItem?.cancel()
-                closeNotchWorkItem = nil
-                vm.open(target: .terminal)
-                TerminalManager.shared.refreshTerminalAppearanceIfNeeded()
-                TerminalManager.shared.focusTerminalIfPossible()
-                TerminalManager.shared.refreshTerminalAppearanceIfNeeded()
-            } else {
-                if coordinator.currentView == .terminal {
-                    coordinator.suppressHoverOpen()
-                    TerminalManager.shared.resignTerminalFirstResponderIfNeeded()
-                    vm.close()
-                } else {
-                    closeNotchWorkItem?.cancel()
-                    closeNotchWorkItem = nil
-                    coordinator.currentView = .terminal
-                    TerminalManager.shared.refreshTerminalAppearanceIfNeeded()
-                    TerminalManager.shared.focusTerminalIfPossible()
-                    TerminalManager.shared.refreshTerminalAppearanceIfNeeded()
-                }
-            }
-        }
-
-        KeyboardShortcuts.onKeyDown(for: .screenAssistantPanel) {
-            guard Defaults[.enableShortcuts], Defaults[.enableScreenAssistant] else { return }
-
-            ScreenAssistantPanelManager.shared.toggleScreenAssistantPanel()
-        }
     }
 
     @MainActor
@@ -1600,10 +1484,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         updateShortcut(.startDemoTimer, isEnabled: Defaults[.enableShortcuts] && Defaults[.enableTimerFeature])
         // An external clipboard app owns the clipboard hotkey while it is selected.
         ClipboardProviderManager.shared.syncShortcutRegistration()
-        updateShortcut(.colorPickerPanel, isEnabled: Defaults[.enableShortcuts] && Defaults[.enableColorPickerFeature])
-        updateShortcut(.screenAssistantPanel, isEnabled: Defaults[.enableShortcuts] && Defaults[.enableScreenAssistant])
-        updateShortcut(.toggleTerminalTab, isEnabled: Defaults[.enableShortcuts] && Defaults[.enableTerminalFeature])
-        updateShortcut(.toggleCaffeinate, isEnabled: Defaults[.enableShortcuts] && Defaults[.enableCaffeinate])
     }
 
     @MainActor
@@ -1621,11 +1501,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
     
     func deviceHasNotch() -> Bool {
-        if #available(macOS 12.0, *) {
-            for screen in NSScreen.screens {
-                if screen.safeAreaInsets.top > 0 {
-                    return true
-                }
+        for screen in NSScreen.screens {
+            if screen.safeAreaInsets.top > 0 {
+                return true
             }
         }
         return false

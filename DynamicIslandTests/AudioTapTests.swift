@@ -9,7 +9,7 @@
  */
 
 import XCTest
-@testable import Atoll
+@testable import SimpleNotch
 
 final class AudioTapTests: XCTestCase {
     private let targets = [

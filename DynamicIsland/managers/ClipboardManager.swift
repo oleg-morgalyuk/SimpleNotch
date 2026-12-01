@@ -256,8 +256,7 @@ class ClipboardManager: ObservableObject {
     static var directoryOverride: URL?
 
     private static let defaultDataDirectory: URL = {
-        let documentsPath = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
-        let clipboardDir = documentsPath.appendingPathComponent("ClipboardData")
+        let clipboardDir = AppDataDirectory.url.appendingPathComponent("ClipboardData")
         
         // Create directory if it doesn't exist
         try? FileManager.default.createDirectory(at: clipboardDir, withIntermediateDirectories: true)

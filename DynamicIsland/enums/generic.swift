@@ -76,28 +76,8 @@ public enum NotchViews {
     case timer
     case stats
     case llmUsage
-    case colorPicker
-    case notes
     case clipboard
-    case terminal
     case extensionExperience
-}
-
-enum NotesLayoutState: Equatable {
-    case list
-    case split
-    case editor
-
-    var preferredHeight: CGFloat {
-        switch self {
-        case .list:
-            return 240
-        case .split:
-            return 260
-        case .editor:
-            return 320
-        }
-    }
 }
 
 enum SettingsEnum {
@@ -132,11 +112,6 @@ enum DownloadIconStyle: String, Defaults.Serializable {
     case onlyAppIcon = "Only app icon"
     case onlyIcon = "Only download icon"
     case iconAndAppIcon = "Icon and app icon"
-}
-
-enum MirrorShapeEnum: String, Defaults.Serializable {
-    case rectangle = "Rectangular"
-    case circle = "Circular"
 }
 
 enum WindowHeightMode: String, Defaults.Serializable {

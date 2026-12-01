@@ -18,7 +18,7 @@
 
 import XCTest
 
-@testable import Atoll
+@testable import SimpleNotch
 
 final class BetterDisplayBrightnessMappingTests: XCTestCase {
     private typealias Mapping = BetterDisplayBrightnessMapping

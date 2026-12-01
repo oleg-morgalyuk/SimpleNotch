@@ -10,7 +10,7 @@
 
 import Foundation
 import XCTest
-@testable import Atoll
+@testable import SimpleNotch
 
 final class AppleMusicAirPlayManagerTests: XCTestCase {
     func testEmptyDeviceListParsesWithoutTrapping() {

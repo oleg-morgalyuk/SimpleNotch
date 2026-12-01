@@ -3,11 +3,7 @@ name: CI
 on:
   push:
     branches:
-      - main
       - dev
-      - nightly
-      - alpha
-      - beta
   pull_request:
     branches:
       - dev
@@ -16,15 +12,10 @@ jobs:
   build:
     name: Build
 
-    # Skip CI-generated commits (appcast updates, changelog archives)
-    if: >-
-      !contains(github.event.head_commit.message, 'ci: update appcast') &&
-      !contains(github.event.head_commit.message, 'ci: archive changelog')
-
     strategy:
       matrix:
-        # macos-14 runners cap at Xcode 16.2 (Swift 6.0); the app source needs Swift 6.1+.
-        macos_version: [macos-15, macos-26]
+        # The app targets macOS 26.
+        macos_version: [macos-26]
       fail-fast: false
     runs-on: ${{ matrix.macos_version }}
 
@@ -78,16 +69,6 @@ jobs:
         # GitHub-hosted runners, so CI compiles the app instead of running XCUITest.
         run: |
           sudo DevToolsSecurity -enable
-
-          # Strip mach-services entitlement (amfid kills ad-hoc app); ignore only "key absent".
-          if ! plutil_out=$(plutil -remove com.apple.security.mach-services DynamicIsland/DynamicIsland.entitlements 2>&1); then
-            if printf '%s' "$plutil_out" | grep -q "No value to remove"; then
-              echo "mach-services entitlement already absent, continuing."
-            else
-              echo "::error::plutil failed to modify entitlements: $plutil_out"
-              exit 1
-            fi
-          fi
 
           xcodebuild build \
             -project DynamicIsland.xcodeproj \

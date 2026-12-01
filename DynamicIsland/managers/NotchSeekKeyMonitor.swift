@@ -18,7 +18,6 @@
 
 import AppKit
 import Defaults
-import SwiftTerm
 
 /// Left and right arrow keys seek the playing track, but only while the notch
 /// is open on the home view and Atoll itself has the keyboard.
@@ -83,10 +82,10 @@ final class NotchSeekKeyMonitor {
         guard let arrow = ArrowKey(rawValue: event.keyCode) else { return false }
         guard DynamicIslandViewCoordinator.shared.currentView == .home else { return false }
 
-        // Text fields (clipboard search, notes) and the terminal use the arrows
+        // Text fields (such as clipboard search) use the arrows
         // to move the caret, so leave the key to them.
         let responder = event.window?.firstResponder ?? NSApp.keyWindow?.firstResponder
-        if responder is NSTextView || responder is TerminalView { return false }
+        if responder is NSTextView { return false }
 
         // Only a bare arrow seeks. The modified ones already mean something:
         // command-left is "back", option-left is "one word left", and shift

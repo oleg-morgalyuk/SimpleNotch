@@ -29,7 +29,7 @@ import SwiftUI
 /// visual facts every player view needs. Keeping the mapping here means the
 /// three player views can never drift apart.
 struct LikeTrackPresentation {
-    /// SF Symbol name: filled heart when liked, outline otherwise.
+    /// SF Symbol name: filled star when favorited, outline otherwise.
     let iconName: String
     /// Whether the track is currently liked (drives each view's active tint).
     let isActive: Bool
@@ -43,7 +43,7 @@ struct LikeTrackPresentation {
         let liked = isCurrentTrackLiked == true
         let unknown = isCurrentTrackLiked == nil
 
-        iconName = liked ? "heart.fill" : "heart"
+        iconName = liked ? "star.fill" : "star"
         isActive = liked
         isDisabled = unknown || isReadOnly
         // A read-only heart is not dimmed. It is showing a real answer, and

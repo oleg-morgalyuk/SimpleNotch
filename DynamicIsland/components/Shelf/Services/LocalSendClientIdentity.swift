@@ -38,8 +38,8 @@ final class LocalSendClientIdentity: @unchecked Sendable {
         let fingerprint: String
     }
 
-    private static let label = "Atoll LocalSend Client"
-    private static let keyTag = Data("com.ebullioscopic.atoll.localsend.client-key".utf8)
+    private static let label = "Simple Notch LocalSend Client"
+    private static let keyTag = Data("io.github.oleg-morgalyuk.SimpleNotch.localsend.client-key".utf8)
     private static let validity: TimeInterval = 10 * 365 * 24 * 60 * 60
 
     private let lock = NSLock()
@@ -123,7 +123,7 @@ final class LocalSendClientIdentity: @unchecked Sendable {
         let now = Date()
         guard let der = LocalSendCertificateBuilder.selfSignedCertificate(
                 privateKey: privateKey,
-                commonName: "Atoll",
+                commonName: "Simple Notch",
                 notBefore: now.addingTimeInterval(-24 * 60 * 60),
                 notAfter: now.addingTimeInterval(validity)
               ),

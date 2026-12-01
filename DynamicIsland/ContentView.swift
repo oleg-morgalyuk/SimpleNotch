@@ -40,7 +40,6 @@ struct ContentView: View {
     @Default(.pinLyricsWhenClosed) private var pinLyricsWhenClosed
     @Default(.enableLyrics) private var enableLyrics
     @EnvironmentObject var vm: DynamicIslandViewModel
-    @EnvironmentObject var webcamManager: WebcamManager
 
     @ObservedObject var coordinator = DynamicIslandViewCoordinator.shared
     @ObservedObject var musicManager = MusicManager.shared
@@ -107,7 +106,6 @@ struct ContentView: View {
     @Default(.externalDisplayStyle) var externalDisplayStyle
     @Default(.hideNonNotchUntilHover) var hideNonNotchUntilHover
     @Default(.openFullNotchFromHidden) var openFullNotchFromHidden
-    @Default(.terminalStickyMode) var terminalStickyMode
     
     // Battery settings reactivity
     @Default(.showPowerStatusNotifications) var showPowerStatusNotifications
@@ -206,7 +204,6 @@ struct ContentView: View {
     @State private var lastHapticTime: Date = Date()
     @State private var hoverClickMonitor: Any?
     @State private var hoverClickLocalMonitor: Any?
-    @State private var stickyTerminalClickMonitor: Any?
     @State private var hiddenEdgeHoverPollingTask: Task<Void, Never>?
     @State private var fullscreenPointerMonitor: Any?
     @State private var retainedHoverExitWatchdogTask: Task<Void, Never>?
@@ -410,6 +407,18 @@ struct ContentView: View {
         guard Defaults[.showOnAllDisplays] else { return true }
         guard let targetScreenName = coordinator.sneakPeek.targetScreenName else { return true }
         return currentScreenName == targetScreenName
+    }
+
+    /// Whether the closed notch is expanded to introduce a new track.
+    private var isTrackPeekExpanded: Bool {
+        guard vm.notchState == .closed, !vm.hideOnClosed, !lockScreenManager.isLocked,
+              isSneakPeekVisibleOnCurrentScreen, coordinator.sneakPeek.type == .music,
+              resolvedSneakPeekStyle() == .miniPlayer
+        else { return false }
+        let hasMetadata = !musicManager.songTitle.isEmpty || !musicManager.artistName.isEmpty
+        return closedMusicPairingEligible(
+            hasActiveMusicSnapshot: musicManager.isPlaying || (!musicManager.isPlayerIdle && hasMetadata)
+        )
     }
 
     /// Whether the notch/island should hide off-screen when closed on a non-notch display.
@@ -623,7 +632,15 @@ struct ContentView: View {
             return activeClosedBatterySurfaceShape
         }
         if isDynamicIslandMode {
-            return AnyShape(currentPillShape)
+            return isTrackPeekExpanded
+                ? AnyShape(DynamicIslandPillShape(cornerRadius: TrackPeek.bottomCornerRadius))
+                : AnyShape(currentPillShape)
+        }
+        if isTrackPeekExpanded {
+            return AnyShape(NotchShape(
+                topCornerRadius: TrackPeek.topCornerRadius,
+                bottomCornerRadius: TrackPeek.bottomCornerRadius
+            ))
         }
         return AnyShape(currentNotchShape)
     }
@@ -688,7 +705,7 @@ struct ContentView: View {
             .padding(.horizontal, isIslandMode ? dynamicIslandShadowInset : 0)
             .padding(.bottom, isIslandMode ? dynamicIslandShadowInset : 0)
             .padding(.top, pillTopOffset)
-            .accessibilityIdentifier("AtollNotch")
+            .accessibilityIdentifier("SimpleNotchPanel")
     }
 
     private var configuredMainLayout: some View {
@@ -791,13 +808,7 @@ struct ContentView: View {
                     isHoveringClosedMusicWaveformControl = false
                 }
                 if newState == .closed {
-                    removeStickyTerminalClickMonitor()
                     stopRetainedHoverExitWatchdog()
-                } else {
-                    // Install the outside-click monitor for terminal opens that don't
-                    // change `currentView` (e.g. shortcut re-opening with the terminal
-                    // tab already selected, where the cursor never enters the notch).
-                    syncStickyTerminalOutsideClickMonitor()
                 }
             }
             .onChange(of: vm.isBatteryPopoverActive) { _, newPopoverState in
@@ -848,7 +859,6 @@ struct ContentView: View {
                         source: vm
                     )
                 }
-                syncStickyTerminalOutsideClickMonitor()
             }
             .sensoryFeedback(.alignment, trigger: haptics)
             .contextMenu {
@@ -882,7 +892,6 @@ struct ContentView: View {
         .environmentObject(privacyManager)
         .background(dragDetector)
         .environmentObject(vm)
-        .environmentObject(webcamManager)
     }
 
     private func installRootLifecycleHandlers<Content: View>(on view: Content) -> some View {
@@ -908,9 +917,6 @@ struct ContentView: View {
                 // Deterministic teardown for borderless panels (`.onDisappear` is
                 // unreliable); the window-cleanup path calls this before closing.
                 vm.onViewTeardown = { performViewTeardown() }
-            }
-            .onChange(of: terminalStickyMode) { _, _ in
-                syncStickyTerminalOutsideClickMonitor()
             }
             .onChange(of: vm.notchState) { _, state in
                 if state == .open {
@@ -1256,6 +1262,9 @@ struct ContentView: View {
                       } else if vm.notchState == .closed && capsLockManager.isCapsLockActive && Defaults[.enableCapsLockIndicator] && !vm.hideOnClosed && !lockScreenManager.isLocked {
                           InlineHUD(type: .constant(.capsLock), value: .constant(1.0), icon: .constant(""), hoverAnimation: $isHovering, gestureProgress: $gestureProgress)
                               .transition(AnyTransition.move(edge: .trailing).combined(with: .opacity))
+                      } else if vm.notchState == .closed && doNotDisturbManager.focusAlert != nil && enableDoNotDisturbDetection && showDoNotDisturbIndicator && !vm.hideOnClosed && !lockScreenManager.isLocked {
+                          FocusActivity()
+                              .transition(closedLiveActivitySwapTransition)
                       } else if canShowMusicDuringExpansion && musicPairingEligible {
                           MusicLiveActivity(secondary: musicSecondary)
                               .id("closed-music-live-activity")
@@ -1272,10 +1281,10 @@ struct ContentView: View {
                       } else if !isCurrentScreenExpansionVisible && vm.notchState == .closed && localSendLiveActivityActive && !vm.hideOnClosed {
                           LocalSendLiveActivity()
                               .transition(.blurReplace.animation(.interactiveSpring(dampingFraction: 1.2)))
-                      } else if (!isCurrentScreenExpansionVisible || currentScreenExpansionType == .doNotDisturb) && vm.notchState == .closed && Defaults[.enableDoNotDisturbDetection] && Defaults[.showDoNotDisturbIndicator] && (doNotDisturbManager.isDoNotDisturbActive || doNotDisturbManager.isFocusToastDismissing) && !vm.hideOnClosed && !lockScreenManager.isLocked {
-                          DoNotDisturbLiveActivity()
                     } else if (!isCurrentScreenExpansionVisible || currentScreenExpansionType == .privacy) && vm.notchState == .closed && privacyManager.hasAnyIndicator && (Defaults[.enableCameraDetection] || Defaults[.enableMicrophoneDetection]) && !vm.hideOnClosed {
                         PrivacyLiveActivity()
+                      } else if (!isCurrentScreenExpansionVisible || currentScreenExpansionType == .doNotDisturb) && vm.notchState == .closed && Defaults[.enableDoNotDisturbDetection] && Defaults[.showDoNotDisturbIndicator] && doNotDisturbManager.isDoNotDisturbActive && !vm.hideOnClosed && !lockScreenManager.isLocked {
+                          FocusActivity()
                       } else if let extensionPayload = extensionStandalonePayload {
                           let layout = extensionStandaloneLayout(
                               for: extensionPayload,
@@ -1323,7 +1332,7 @@ struct ContentView: View {
                           }
                           // Timer sneak peek
                           else if coordinator.sneakPeek.type == .timer {
-                              if !vm.hideOnClosed && activeSneakPeekStyle == .standard {
+                              if !vm.hideOnClosed && activeSneakPeekStyle != .inline {
                                   HStack(alignment: .center) {
                                       Image(systemName: "timer")
                                       GeometryReader { geo in
@@ -1335,7 +1344,7 @@ struct ContentView: View {
                               }
                           }
                           else if coordinator.sneakPeek.type == .reminder {
-                              if !vm.hideOnClosed && activeSneakPeekStyle == .standard, let reminder = reminderManager.activeReminder {
+                              if !vm.hideOnClosed && activeSneakPeekStyle != .inline, let reminder = reminderManager.activeReminder {
                                   GeometryReader { geo in
                                       let chipColor = Color(nsColor: reminder.event.calendar.color).ensureMinimumBrightness(factor: 0.7)
                                       HStack(spacing: 6) {
@@ -1355,7 +1364,7 @@ struct ContentView: View {
                           }
                           // Extension live activity sneak peek
                           else if case let .extensionLiveActivity(bundleID, activityID) = coordinator.sneakPeek.type {
-                              if !vm.hideOnClosed && activeSneakPeekStyle == .standard {
+                              if !vm.hideOnClosed && activeSneakPeekStyle != .inline {
                                   let payload = extensionLiveActivityManager.payload(bundleIdentifier: bundleID, activityID: activityID)
                                   let descriptor = payload?.descriptor
                                   let accent = (descriptor?.accentColor.swiftUIColor ?? coordinator.sneakPeek.accentColor ?? .gray)
@@ -1435,14 +1444,8 @@ struct ContentView: View {
                                       NotchStatsView()
                                   case .llmUsage:
                                       NotchLLMUsageView()
-                                  case .colorPicker:
-                                      NotchColorPickerView()
-                                case .notes:
-                                    NotchNotesView()
                                 case .clipboard:
                                     NotchClipboardView()
-                                case .terminal:
-                                    NotchTerminalView()
                                 case .extensionExperience:
                                     if let payload = currentExtensionTabPayload() {
                                         ExtensionNotchExperienceTabView(payload: payload)
@@ -1553,7 +1556,27 @@ struct ContentView: View {
             notchHeight: notchContentHeight
         )
         let effectiveCenterWidth = inlineSneakPeekActive ? 380 : centerBaseWidth
-        let notchWidth = wingBaseWidth + effectiveCenterWidth + rightWingWidth
+        let compactWidth = wingBaseWidth + effectiveCenterWidth + rightWingWidth
+        let isExpanded = isTrackPeekExpanded
+        let notchWidth = isExpanded
+            ? max(compactWidth + TrackPeek.widthGrowth, TrackPeek.minimumWidth)
+            : compactWidth
+        let centerWidth = effectiveCenterWidth + notchWidth - compactWidth
+        // Moves the artwork from the middle of its wing to below the camera.
+        let peekArtworkOffset = CGSize(
+            width: TrackPeek.sideInset + TrackPeek.artworkSize / 2 - wingBaseWidth / 2,
+            height: outerHeight / 2 + TrackPeek.topGap + TrackPeek.artworkSize / 2
+        )
+        let peekTextX = TrackPeek.sideInset + TrackPeek.artworkSize + TrackPeek.textSpacing
+        // The waveform comes down too, mirroring the artwork. Timers and other
+        // information in that wing stay where they are.
+        let movesWaveform = isExpanded && showsWaveform(in: secondary)
+        let peekWaveformOffset = CGSize(
+            width: rightWingWidth / 2 - TrackPeek.sideInset - TrackPeek.waveformSlotWidth / 2,
+            height: peekArtworkOffset.height
+        )
+        let peekTextTrailing = TrackPeek.sideInset
+            + (movesWaveform ? TrackPeek.waveformSlotWidth + TrackPeek.textSpacing : 0)
         let badgeBaseSize = max(13, artworkSize * 0.36)
         let badgeDisplaySize = badgeDisplaySize(for: secondary, baseSize: badgeBaseSize)
         let badgeOffset = badgeOverlayOffset(for: secondary, badgeSize: badgeDisplaySize)
@@ -1562,9 +1585,11 @@ struct ContentView: View {
         // (see `closedActivityPlacement`); the surface is shifted to match.
         let placement = closedActivityPlacement
         ClosedMusicSectionsLayout(placement: placement) {
-            musicArtworkWing(for: secondary, artworkSize: artworkSize, wingWidth: wingBaseWidth, height: notchContentHeight, badgeSize: badgeDisplaySize, badgeOffset: badgeOffset)
-            musicCenterSection(width: effectiveCenterWidth, height: notchContentHeight)
-            musicTrailingWing(for: secondary, width: rightWingWidth, height: notchContentHeight)
+            musicArtworkWing(for: secondary, artworkSize: artworkSize, wingWidth: wingBaseWidth, height: notchContentHeight, badgeSize: badgeDisplaySize, badgeOffset: badgeOffset, peekOffset: isExpanded ? peekArtworkOffset : nil)
+                .zIndex(1)
+            musicCenterSection(width: centerWidth, height: notchContentHeight)
+            musicTrailingWing(for: secondary, width: rightWingWidth, height: notchContentHeight, peekOffset: movesWaveform ? peekWaveformOffset : nil)
+                .zIndex(1)
         }
         // A new arrangement replaces the sections, as separate branches would.
         .id(ClosedMusicSectionsLayout.order(for: placement))
@@ -1573,6 +1598,14 @@ struct ContentView: View {
         .preference(key: ClosedWingsGatherableKey.self, value: !inlineSneakPeekActive)
         .frame(width: notchWidth, height: notchContentHeight)
         .frame(height: outerHeight, alignment: .center)
+        .frame(height: outerHeight + (isExpanded ? TrackPeek.extraHeight : 0), alignment: .top)
+        .overlay(alignment: .topLeading) {
+            if isExpanded {
+                TrackPeekTitles(width: max(0, notchWidth - peekTextX - peekTextTrailing))
+                    .offset(x: peekTextX, y: outerHeight + TrackPeek.topGap)
+                    .transition(.opacity)
+            }
+        }
         .animation(.smooth(duration: 0.25), value: secondary?.id)
     }
 
@@ -1586,19 +1619,24 @@ struct ContentView: View {
         wingWidth: CGFloat,
         height: CGFloat,
         badgeSize: CGFloat,
-        badgeOffset: CGSize
+        badgeOffset: CGSize,
+        peekOffset: CGSize?
     ) -> some View {
-        ZStack(alignment: .bottomTrailing) {
+        let isWide = musicManager.albumArt.size.width / musicManager.albumArt.size.height > 1.0
+        let compactRadius = MusicPlayerImageSizes.cornerRadiusInset.closed / (isWide ? 3.0 : 1)
+        let shownSize = peekOffset == nil ? artworkSize : TrackPeek.artworkSize
+        let cornerRadius = peekOffset == nil ? compactRadius : TrackPeek.artworkCornerRadius
+        return ZStack(alignment: .bottomTrailing) {
             // Keep the matched-geometry source bounded to the closed
             // artwork square while the surrounding hover flap expands.
             ZStack(alignment: .bottomTrailing) {
                 Color.clear
-                    .frame(width: artworkSize, height: artworkSize)
+                    .frame(width: shownSize, height: shownSize)
                     .background(
                         Image(nsImage: musicManager.albumArt)
                             .resizable()
                             .aspectRatio(contentMode: .fit)
-                            .clipShape(RoundedRectangle(cornerRadius: musicManager.albumArt.size.width/musicManager.albumArt.size.height > 1.0 ? MusicPlayerImageSizes.cornerRadiusInset.closed/3.0 : MusicPlayerImageSizes.cornerRadiusInset.closed))
+                            .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
                     )
                     .clipped()
                     .matchedGeometryEffect(id: "albumArt", in: albumArtNamespace)
@@ -1607,10 +1645,12 @@ struct ContentView: View {
                     .offset(x: badgeOffset.width, y: badgeOffset.height)
                     .id(secondary?.id ?? "music-badge")
                     .contentTransition(.symbolEffect(.replace))
+                    .opacity(peekOffset == nil ? 1 : 0)
             }
-            .frame(width: artworkSize, height: artworkSize, alignment: .bottomTrailing)
+            .frame(width: shownSize, height: shownSize, alignment: .bottomTrailing)
         }
         .frame(width: wingWidth, height: height, alignment: .center)
+        .offset(peekOffset ?? .zero)
     }
 
     @ViewBuilder
@@ -1669,9 +1709,10 @@ struct ContentView: View {
     }
 
     @ViewBuilder
-    private func musicTrailingWing(for secondary: MusicSecondaryLiveActivity?, width: CGFloat, height: CGFloat) -> some View {
+    private func musicTrailingWing(for secondary: MusicSecondaryLiveActivity?, width: CGFloat, height: CGFloat, peekOffset: CGSize?) -> some View {
         musicRightWing(for: secondary, notchHeight: height, trailingWidth: width)
             .frame(width: width, height: height, alignment: .center)
+            .scaleEffect(peekOffset == nil ? 1 : TrackPeek.waveformScale)
             .contentShape(Rectangle())
             .onHover { hovering in
                 guard shouldShowClosedMusicWaveformPlayPauseOverlay(for: secondary) else {
@@ -1686,6 +1727,16 @@ struct ContentView: View {
             }
             .id(secondary?.id ?? "music-spectrum")
             .contentTransition(.symbolEffect(.replace))
+            .offset(peekOffset ?? .zero)
+    }
+
+    /// Whether `musicRightWing` draws the waveform for this pairing.
+    private func showsWaveform(in secondary: MusicSecondaryLiveActivity?) -> Bool {
+        switch secondary {
+        case .none, .focus, .recording: return true
+        case .capsLock(let showLabel): return !showLabel
+        case .timer, .reminder, .extensionPayload, .shelf: return false
+        }
     }
 
     private func resolveMusicSecondaryLiveActivity(isMusicPairingEligible: Bool = true) -> MusicSecondaryLiveActivity? {
@@ -1699,11 +1750,6 @@ struct ContentView: View {
 
         if enableScreenRecordingDetection && showRecordingIndicator && recordingManager.isRecording {
             return .recording
-        }
-
-        if enableDoNotDisturbDetection && showDoNotDisturbIndicator && doNotDisturbManager.isDoNotDisturbActive {
-            let mode = FocusModeType.resolve(identifier: doNotDisturbManager.currentFocusModeIdentifier, name: doNotDisturbManager.currentFocusModeName)
-            return .focus(mode)
         }
 
         if enableCapsLockIndicator && capsLockManager.isCapsLockActive {
@@ -2328,7 +2374,6 @@ struct ContentView: View {
         }
         hoverTask?.cancel()
         stopHoverClickMonitor()
-        removeStickyTerminalClickMonitor()
         stopHiddenEdgeHoverPolling()
         stopFullscreenPointerMonitor()
         stopRetainedHoverExitWatchdog()
@@ -2476,46 +2521,6 @@ struct ContentView: View {
         }
     }
 
-    /// Installs the global outside-click monitor whenever the Terminal tab is open
-    /// (e.g. keyboard-opened terminal), regardless of sticky mode.
-    ///
-    /// Sticky mode only controls whether the terminal closes when the cursor leaves
-    /// the notch (see `shouldPreventAutoClose`).  An outside click should always close
-    /// the terminal — this covers the case where the terminal is opened via the
-    /// shortcut and the cursor never enters the notch, so there's no hover-out event
-    /// to trigger the normal auto-close.
-    ///
-    /// While the cursor is hovering inside the notch, hover handling owns close
-    /// behavior, so the monitor is not installed; it is re-synced on hover-out.
-    private func syncStickyTerminalOutsideClickMonitor() {
-        guard vm.notchState == .open, coordinator.currentView == .terminal, !isHovering else {
-            removeStickyTerminalClickMonitor()
-            return
-        }
-        installStickyTerminalClickMonitor()
-    }
-
-    private func installStickyTerminalClickMonitor() {
-        guard stickyTerminalClickMonitor == nil else { return }
-        stickyTerminalClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown]) { [weak vm] _ in
-            Task { @MainActor in
-                guard let vm, vm.notchState == .open else { return }
-                let clickLocation = NSEvent.mouseLocation
-                if self.isPointInsideNotchWindow(clickLocation) {
-                    return
-                }
-                vm.close()
-            }
-        }
-    }
-
-    private func removeStickyTerminalClickMonitor() {
-        if let stickyTerminalClickMonitor {
-            NSEvent.removeMonitor(stickyTerminalClickMonitor)
-            self.stickyTerminalClickMonitor = nil
-        }
-    }
-
     // MARK: - Hover Management
     
     /// Handle hover state changes with debouncing
@@ -2534,7 +2539,6 @@ struct ContentView: View {
             if !recordingLiveActivityVisibleOnClosedNotch {
                 startHoverClickMonitor()
             }
-            removeStickyTerminalClickMonitor()
         } else {
             stopHoverClickMonitor()
             if isHoveringClosedMusicWaveformControl {
@@ -2601,12 +2605,6 @@ struct ContentView: View {
 
         if vm.notchState == .open && !shouldPreventAutoClose() {
             vm.close()
-        } else if vm.notchState == .open
-                    && Defaults[.terminalStickyMode]
-                    && coordinator.currentView == .terminal {
-            // Re-sync monitor state through one code path to avoid
-            // monitor lifecycle races between hover and state updates.
-            syncStickyTerminalOutsideClickMonitor()
         }
     }
 
@@ -2760,11 +2758,8 @@ struct ContentView: View {
     private func hasAnyActivePopovers() -> Bool {
      return vm.isBatteryPopoverActive || 
          vm.isClipboardPopoverActive || 
-         vm.isColorPickerPopoverActive || 
          vm.isStatsPopoverActive ||
          vm.isTimerPopoverActive ||
-         vm.isPerAppVolumePopoverActive ||
-         vm.isCaffeinatePopoverActive ||
          vm.isMediaOutputPopoverActive ||
          vm.isReminderPopoverActive
     }
@@ -2774,7 +2769,7 @@ struct ContentView: View {
         // Without this, the hover-exit timer closes the panel mid-drag, tearing
         // down the NSView that is acting as the drag source and cancelling the
         // session — an independent second cause of "drag-out doesn't work".
-        coordinator.firstLaunch || hasAnyActivePopovers() || vm.isAutoCloseSuppressed || ShelfSelectionModel.shared.isDragging || ClipboardManager.shared.isDraggingItem || SharingStateManager.shared.preventNotchClose || (Defaults[.terminalStickyMode] && coordinator.currentView == .terminal)
+        coordinator.firstLaunch || hasAnyActivePopovers() || vm.isAutoCloseSuppressed || ShelfSelectionModel.shared.isDragging || ClipboardManager.shared.isDraggingItem || SharingStateManager.shared.preventNotchClose
     }
     
     // Helper to prevent rapid haptic feedback
@@ -2871,7 +2866,7 @@ struct ContentView: View {
     }
 
     private func handleCloseScrollGesture(translation: CGFloat, phase: NSEvent.Phase) {
-        guard vm.notchState == .open, !vm.isHoveringCalendar, !vm.isScrollGestureActive else { return }
+        guard vm.notchState == .open, !vm.isScrollGestureActive else { return }
 
         withAnimation(.smooth) {
             gestureProgress = (translation / Defaults[.gestureSensitivity]) * -20
@@ -2933,7 +2928,6 @@ struct ContentView: View {
             && (!musicManager.isPlayerIdle || musicManager.bundleIdentifier != nil)
             && !lockScreenManager.isLocked
             && !hasAnyActivePopovers()
-            && !vm.isHoveringCalendar
             && !vm.isHoveringSwipeableTabBar
             && !vm.isScrollGestureActive
     }
@@ -3231,13 +3225,13 @@ struct ContentView: View {
         
         // Check for extension sneak peek
         if case .extensionLiveActivity = coordinator.sneakPeek.type {
-            return vm.notchState == .closed && style == .standard
+            return vm.notchState == .closed && style != .inline
         }
         
         // Original logic for other types
         let isMusicSneak = coordinator.sneakPeek.type == .music && vm.notchState == .closed && !vm.hideOnClosed && style == .standard
-        let isTimerSneak = coordinator.sneakPeek.type == .timer && !vm.hideOnClosed && style == .standard
-        let isReminderSneak = coordinator.sneakPeek.type == .reminder && !vm.hideOnClosed && style == .standard
+        let isTimerSneak = coordinator.sneakPeek.type == .timer && !vm.hideOnClosed && style != .inline
+        let isReminderSneak = coordinator.sneakPeek.type == .reminder && !vm.hideOnClosed && style != .inline
         let isOtherSneak = coordinator.sneakPeek.type != .music && coordinator.sneakPeek.type != .timer && coordinator.sneakPeek.type != .reminder && vm.notchState == .closed
         
         return isMusicSneak || isTimerSneak || isReminderSneak || isOtherSneak

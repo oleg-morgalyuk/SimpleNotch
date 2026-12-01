@@ -99,7 +99,7 @@ class DynamicIslandViewCoordinator: ObservableObject {
     private var cancellables = Set<AnyCancellable>()
     private var hoverOpenSuppressedUntil: Date = .distantPast
     
-    private static let tabOrder: [NotchViews] = [.home, .shelf, .timer, .stats, .llmUsage, .colorPicker, .notes, .clipboard, .terminal, .extensionExperience]
+    private static let tabOrder: [NotchViews] = [.home, .shelf, .timer, .stats, .llmUsage, .clipboard, .extensionExperience]
     
     /// Direction of the most recent tab switch (true = forward/right, false = backward/left)
     @Published var tabSwitchForward: Bool = true
@@ -119,7 +119,6 @@ class DynamicIslandViewCoordinator: ObservableObject {
     }
     
     @Published var statsSecondRowExpansion: CGFloat = 1
-    @Published var notesLayoutState: NotesLayoutState = .list
     @Published var selectedExtensionExperienceID: String?
     
     
@@ -167,13 +166,11 @@ class DynamicIslandViewCoordinator: ObservableObject {
 
     var availableStandardTabs: [NotchOpenDestination] {
         StandardNotchTabAvailability(
-            home: Defaults[.enableMinimalisticUI] || Defaults[.showStandardMediaControls] || Defaults[.showCalendar] || Defaults[.showMirror],
+            home: Defaults[.enableMinimalisticUI] || Defaults[.showStandardMediaControls],
             shelf: Defaults[.dynamicShelf],
             timer: Defaults[.enableTimerFeature] && Defaults[.timerDisplayMode] == .tab,
             stats: Defaults[.enableStatsFeature],
-            llmUsage: Defaults[.enableLLMUsageFeature],
-            notes: Defaults[.enableNotes] || (ClipboardProviderManager.usesBuiltInClipboard && Defaults[.clipboardDisplayMode] == .separateTab),
-            terminal: Defaults[.enableTerminalFeature]
+            llmUsage: Defaults[.enableLLMUsageFeature]
         ).available
     }
 
@@ -192,8 +189,6 @@ class DynamicIslandViewCoordinator: ObservableObject {
         case .timer: currentView = .timer
         case .stats: currentView = .stats
         case .llmUsage: currentView = .llmUsage
-        case .notes: currentView = .notes
-        case .terminal: currentView = .terminal
         case .automatic, .lastUsed: break
         }
     }
@@ -298,17 +293,13 @@ class DynamicIslandViewCoordinator: ObservableObject {
         // Observe all tab-affecting settings to enforce minimum notch width
         Publishers.MergeMany(
             Defaults.publisher(.showStandardMediaControls).map { _ in () }.eraseToAnyPublisher(),
-            Defaults.publisher(.showCalendar).map { _ in () }.eraseToAnyPublisher(),
-            Defaults.publisher(.showMirror).map { _ in () }.eraseToAnyPublisher(),
             Defaults.publisher(.dynamicShelf).map { _ in () }.eraseToAnyPublisher(),
             Defaults.publisher(.enableTimerFeature).map { _ in () }.eraseToAnyPublisher(),
             Defaults.publisher(.timerDisplayMode).map { _ in () }.eraseToAnyPublisher(),
             Defaults.publisher(.enableStatsFeature).map { _ in () }.eraseToAnyPublisher(),
-            Defaults.publisher(.enableNotes).map { _ in () }.eraseToAnyPublisher(),
             Defaults.publisher(.enableClipboardManager).map { _ in () }.eraseToAnyPublisher(),
             Defaults.publisher(.clipboardDisplayMode).map { _ in () }.eraseToAnyPublisher(),
             Defaults.publisher(.clipboardProvider).map { _ in () }.eraseToAnyPublisher(),
-            Defaults.publisher(.enableTerminalFeature).map { _ in () }.eraseToAnyPublisher(),
             Defaults.publisher(.enableMinimalisticUI).map { _ in () }.eraseToAnyPublisher()
         )
         .debounce(for: .milliseconds(100), scheduler: DispatchQueue.main)
@@ -469,7 +460,8 @@ class DynamicIslandViewCoordinator: ObservableObject {
             updated.accentColor = accentColor
             updated.styleOverride = styleOverride
             updated.targetScreenName = targetScreen?.localizedName
-            withAnimation(.smooth(duration: 0.3)) {
+            let isTrackPeek = type == .music && (styleOverride ?? Defaults[.sneakPeekStyles]) == .miniPlayer
+            withAnimation(isTrackPeek ? TrackPeek.animation : .smooth(duration: 0.3)) {
                 self.sneakPeek = updated
             }
         }

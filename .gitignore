@@ -168,3 +168,6 @@ TemporaryAssets/
 
 # Timer alert regression runner
 !tests/run_timer_alert_regression.sh
+
+# Local Claude Code guidance
+CLAUDE.md

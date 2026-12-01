@@ -61,7 +61,7 @@ struct SettingsPorterSection: View {
                 pendingSettings = nil
             }
         } message: {
-            Text("This will overwrite all your current Atoll settings with the values from the imported file. This cannot be undone.")
+            Text("This will overwrite all your current Simple Notch settings with the values from the imported file. This cannot be undone.")
         }
         .alert(String(localized: "Settings Imported"), isPresented: $showRelaunchPrompt) {
             Button("Relaunch Now") {
@@ -69,7 +69,7 @@ struct SettingsPorterSection: View {
             }
             Button("Later", role: .cancel) {}
         } message: {
-            Text("Your settings have been restored. Relaunch Atoll so every feature picks up the imported settings.")
+            Text("Your settings have been restored. Relaunch Simple Notch so every feature picks up the imported settings.")
         }
         .alert(alertTitle, isPresented: $showAlert) {
             Button("OK", role: .cancel) {}
@@ -200,7 +200,7 @@ struct SettingsPorterSection: View {
     private var defaultExportFilename: String {
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyy-MM-dd"
-        return "Atoll Settings \(formatter.string(from: Date())).json"
+        return "Simple Notch Settings \(formatter.string(from: Date())).json"
     }
 
     private func showError(title: String, error: Error) {

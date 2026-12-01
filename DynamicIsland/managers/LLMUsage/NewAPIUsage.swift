@@ -35,7 +35,7 @@ protocol NewAPIAccountProviding {
 }
 
 enum NewAPIKeychain {
-    private static let service = "com.Ebullioscopic.Atoll.new-api"
+    private static let service = "io.github.oleg-morgalyuk.SimpleNotch.new-api"
 
     static func read(accountID: UUID) -> String? {
         let query: [String: Any] = [

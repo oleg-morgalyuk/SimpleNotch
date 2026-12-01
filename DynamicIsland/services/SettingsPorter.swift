@@ -25,7 +25,7 @@ import Foundation
 /// Keychain are never read; legacy plaintext copies in defaults are denylisted.
 enum SettingsPorter {
 
-    static let formatIdentifier = "com.ebullioscopic.atoll.settings"
+    static let formatIdentifier = "io.github.oleg-morgalyuk.SimpleNotch.settings"
     static let currentVersion = 1
 
     enum PorterError: LocalizedError {
@@ -35,9 +35,9 @@ enum SettingsPorter {
         var errorDescription: String? {
             switch self {
             case .notASettingsFile:
-                return String(localized: "The file is not an Atoll settings backup.")
+                return String(localized: "The file is not a Simple Notch settings backup.")
             case .unsupportedVersion:
-                return String(localized: "This settings file was created by a newer version of Atoll. Update Atoll and try again.")
+                return String(localized: "This settings file was created by a newer version of Simple Notch. Update Simple Notch and try again.")
             }
         }
     }
@@ -46,8 +46,8 @@ enum SettingsPorter {
 
     /// Exact keys that hold user data, device-specific identifiers, permission grants or app state.
     private static let deniedKeys: Set<String> = [
-        "ClipboardHistory", "ClipboardPinnedItems", "ColorPickerHistory", "ScreenAssistantFiles",
-        "savedNotes", "customTimerSoundPath", "customAppIcons", "selectedAppIconID",
+        "ClipboardHistory", "ClipboardPinnedItems",
+        "customTimerSoundPath", "customAppIcons", "selectedAppIconID",
         "calendarSelectionState", "selectedCameraID", "localSendSelectedDeviceID",
         "extensionAuthorizationEntries", "extensionRateLimitRecords",
         "appleNotesLastSyncDate", "newAPIAccounts", "firstLaunch", "LastVersionRun", "releaseName",
@@ -73,7 +73,7 @@ enum SettingsPorter {
     }
 
     private static var domainName: String {
-        Bundle.main.bundleIdentifier ?? "com.ebullioscopic.atoll"
+        Bundle.main.bundleIdentifier ?? "io.github.oleg-morgalyuk.SimpleNotch"
     }
 
     // MARK: - Export

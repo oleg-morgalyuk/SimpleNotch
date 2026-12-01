@@ -62,16 +62,6 @@ func notchTabContentSize(
             presetCount: Defaults[.timerPresets].count,
             usesRuler: Defaults[.timerInputStyle] == .ruler
         )
-    case .notes:
-        size.height = max(size.height, DynamicIslandViewCoordinator.shared.notesLayoutState.preferredHeight)
-    case .clipboard:
-        // Clipboard has its own fixed height source; don't inherit whatever
-        // notes layout state happens to be set.
-        size.height = max(size.height, NotesLayoutState.list.preferredHeight)
-    case .terminal:
-        let screenHeight = NSScreen.main?.visibleFrame.height ?? 800
-        let maxFraction = Defaults[.terminalMaxHeightFraction]
-        size.height = min(screenHeight * maxFraction, max(300, screenHeight * maxFraction))
     case .extensionExperience:
         if let preferred = extensionTabPreferredHeight(baseSize: baseSize) {
             size.height = preferred
@@ -80,16 +70,8 @@ func notchTabContentSize(
         if Defaults[.enableMinimalisticUI],
            let preferred = extensionMinimalisticPreferredHeight(baseSize: baseSize) {
             size.height = preferred
-        } else if isNotchOpen, standaloneCalendarActive(), Defaults[.showCalendarDatePicker] {
-            // Gated on the open state for the SwiftUI content frame: a closed
-            // notch draws nothing that needs the month's height. The window
-            // asks as if open, so it does not resize as the notch opens or
-            // closes (#956). Opening does not depend on this -- the view model
-            // computes the expanded target and applies it before it sets
-            // `notchState`.
-            size.height = max(size.height, Defaults[.calendarViewMode].notchHeight)
         }
-    case .shelf, .stats, .colorPicker, .llmUsage:
+    case .shelf, .stats, .llmUsage, .clipboard:
         // The usage tab was given its own height once and had it taken back
         // again upstream (5d4233f, "keep the usage tab at the normal tab
         // height"); it takes the standard height like these do.
@@ -108,10 +90,6 @@ func notchTabContentSize(
 
     // Both of these no-op unless their own tab is the active one, so applying
     // them to every tab is the same as the per-tab returns they replaced.
-    size = inlineLyricsAdjustedNotchSize(
-        from: size,
-        isHomeTabActive: view == .home && isNotchOpen
-    )
     size = headerAdjustedNotchSize(
         from: size,
         isHomeTabActive: view == .home && isNotchOpen,

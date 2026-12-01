@@ -28,7 +28,7 @@ struct WelcomeView: View {
             Spacer(minLength: 28)
 
             OnboardingHeader(
-                title: "Welcome to Atoll",
+                title: "Welcome to Simple Notch",
                 subtitle: "Turn the notch into a home for what's happening on your Mac."
             ) {
                 Image(nsImage: NSApp.applicationIconImage)

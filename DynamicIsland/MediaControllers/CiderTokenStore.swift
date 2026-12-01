@@ -22,7 +22,7 @@ import Defaults
 final class CiderTokenStore: @unchecked Sendable {
     static let shared = CiderTokenStore()
 
-    private static let service = "com.Ebullioscopic.Atoll.Cider"
+    private static let service = "io.github.oleg-morgalyuk.SimpleNotch.Cider"
     private static let account = "appToken"
 
     private let lock = NSLock()

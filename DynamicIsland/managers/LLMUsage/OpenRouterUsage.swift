@@ -9,7 +9,7 @@ protocol OpenRouterAPIKeyProviding {
 }
 
 enum OpenRouterKeychain {
-    private static let service = "com.Ebullioscopic.Atoll.openrouter"
+    private static let service = "io.github.oleg-morgalyuk.SimpleNotch.openrouter"
     private static let account = "api-key"
 
     static func read() -> String? {

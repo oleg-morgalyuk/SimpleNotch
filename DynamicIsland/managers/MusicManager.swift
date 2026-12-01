@@ -1585,8 +1585,10 @@ class MusicManager: ObservableObject {
         guard !isAdvertisement, standardControlsEnabled || minimalisticEnabled else { return }
 
         if isPlaying && Defaults[.enableSneakPeek] {
-            if Defaults[.sneakPeekStyles] == .standard {
-                coordinator.toggleSneakPeek(status: true, type: .music)
+            let style = Defaults[.sneakPeekStyles]
+            if style != .inline {
+                // The expanded notch has more to read, so it stays longer.
+                coordinator.toggleSneakPeek(status: true, type: .music, duration: style == .miniPlayer ? TimeInterval(Defaults[.trackPeekDuration]) : 1.5)
             } else {
                 coordinator.toggleExpandingView(status: true, type: .music)
             }

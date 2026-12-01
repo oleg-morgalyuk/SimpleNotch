@@ -6,33 +6,35 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ENTITLEMENTS = ROOT / "DynamicIsland" / "DynamicIsland.entitlements"
 PROJECT = ROOT / "DynamicIsland.xcodeproj" / "project.pbxproj"
-RELEASE_WORKFLOW = ROOT / ".github" / "workflows" / "release.yml"
+INFO_PLIST = ROOT / "DynamicIsland" / "Info.plist"
 CI_WORKFLOW = ROOT / ".github" / "workflows" / "ci.yml"
+UPSTREAM_UPDATE_KEY = "q2YQaJ1umGkaIJWMGN9Isj5fx/YlUtxnzHEBqFtfZcg="
 
 
 class PrivacyConfigurationTests(unittest.TestCase):
-    def test_camera_capture_is_explicitly_entitled(self):
+    def test_the_app_does_not_ask_for_the_camera(self):
         entitlements = plistlib.loads(ENTITLEMENTS.read_bytes())
 
-        self.assertTrue(entitlements.get("com.apple.security.device.camera"))
+        self.assertNotIn("com.apple.security.device.camera", entitlements)
+        self.assertNotIn("NSCameraUsageDescription", PROJECT.read_text())
 
-    def test_notes_sync_is_authorized_for_apple_events(self):
+    def test_automation_is_limited_to_the_music_players(self):
         project = PROJECT.read_text()
         entitlements = plistlib.loads(ENTITLEMENTS.read_bytes())
 
         self.assertNotIn("AUTOMATION_APPLE_EVENTS = NO;", project)
-        self.assertIn(
-            "com.apple.Notes",
+        self.assertEqual(
+            ["com.spotify.client", "com.apple.Music"],
             entitlements["com.apple.security.temporary-exception.apple-events"],
         )
 
-    def test_automation_usage_text_names_notes(self):
+    def test_automation_usage_text_names_the_music_players(self):
         project = PROJECT.read_text()
 
         self.assertEqual(
             2,
             project.count(
-                'INFOPLIST_KEY_NSAppleEventsUsageDescription = "Atoll uses AppleScripts to control Spotify, Apple Music, and Notes.";'
+                'INFOPLIST_KEY_NSAppleEventsUsageDescription = "Simple Notch uses AppleScripts to control Spotify and Apple Music.";'
             ),
         )
 
@@ -44,30 +46,17 @@ class PrivacyConfigurationTests(unittest.TestCase):
             project.count("INFOPLIST_KEY_NSRemindersFullAccessUsageDescription ="),
         )
 
-    def test_release_resigning_preserves_archived_entitlements(self):
-        workflow = RELEASE_WORKFLOW.read_text()
+    def test_updates_never_point_at_the_upstream_app(self):
+        info = plistlib.loads(INFO_PLIST.read_bytes())
 
-        self.assertIn(
-            'codesign -d --entitlements :- "$APP_PATH" > "$ENTITLEMENTS_PATH"',
-            workflow,
-        )
-        self.assertIn('--entitlements "$ENTITLEMENTS_PATH"', workflow)
-        self.assertIn(
-            'FINAL_ENTITLEMENTS_PATH="$RUNNER_TEMP/${APP_NAME}-final.entitlements"',
-            workflow,
-        )
-        self.assertIn(
-            'codesign -d --entitlements :- "$APP_PATH" > "$FINAL_ENTITLEMENTS_PATH"',
-            workflow,
-        )
-        self.assertIn(
-            '/usr/libexec/PlistBuddy -c "Print :com.apple.security.device.camera" "$FINAL_ENTITLEMENTS_PATH" | grep -qx "true"',
-            workflow,
-        )
-        self.assertIn(
-            '/usr/libexec/PlistBuddy -c "Print :com.apple.security.automation.apple-events" "$FINAL_ENTITLEMENTS_PATH" | grep -qx "true"',
-            workflow,
-        )
+        self.assertNotIn("Ebullioscopic", info.get("SUFeedURL", ""))
+        self.assertNotEqual(UPSTREAM_UPDATE_KEY, info.get("SUPublicEDKey"))
+        self.assertNotIn("com.Ebullioscopic", PROJECT.read_text())
+
+    def test_ad_hoc_builds_carry_no_mach_services_entitlement(self):
+        entitlements = plistlib.loads(ENTITLEMENTS.read_bytes())
+
+        self.assertNotIn("com.apple.security.mach-services", entitlements)
 
     def test_ci_checks_the_privacy_configuration(self):
         workflow = CI_WORKFLOW.read_text()

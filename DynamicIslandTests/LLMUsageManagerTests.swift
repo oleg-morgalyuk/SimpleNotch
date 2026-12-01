@@ -1,6 +1,6 @@
 import Combine
 import XCTest
-@testable import Atoll
+@testable import SimpleNotch
 
 final class LLMUsageManagerTests: XCTestCase {
     @MainActor

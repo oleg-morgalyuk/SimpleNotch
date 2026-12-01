@@ -21,14 +21,12 @@
  */
 
 import SwiftUI
-import AVFoundation
 import Defaults
 
 enum OnboardingStep: Int, CaseIterable {
     case welcome
     case permissions
     case musicSource
-    case profileSelection
     case layout
     case finished
 }
@@ -41,7 +39,6 @@ struct OnboardingView: View {
     @State private var step: OnboardingStep = .welcome
     @State private var isMovingForward = true
     @State private var selectedMediaController: MediaControllerType = Defaults[.mediaController]
-    @State private var selectedProfiles: Set<String> = []
     @State private var useMinimalisticUI = Defaults[.enableMinimalisticUI]
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -74,13 +71,10 @@ struct OnboardingView: View {
             WelcomeView()
         case .permissions:
             OnboardingPermissionsView(
-                requestCamera: requestCameraPermission,
                 requestCalendar: requestCalendarPermission
             )
         case .musicSource:
             MusicControllerSelectionView(selection: $selectedMediaController)
-        case .profileSelection:
-            ProfileSelectionView(selectedProfiles: $selectedProfiles)
         case .layout:
             LayoutSelectionView(useMinimalisticUI: $useMinimalisticUI)
         case .finished:
@@ -119,7 +113,6 @@ struct OnboardingView: View {
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
             .keyboardShortcut(.defaultAction)
-            .disabled(!canContinue)
         }
         .overlay {
             OnboardingProgressDots(
@@ -140,21 +133,13 @@ struct OnboardingView: View {
         }
     }
 
-    private var canContinue: Bool {
-        step != .profileSelection || !selectedProfiles.isEmpty
-    }
-
     // MARK: - Navigation
 
     private func goForward() {
-        guard canContinue else { return }
         switch step {
         case .musicSource:
             Defaults[.mediaController] = selectedMediaController
             NotificationCenter.default.post(name: Notification.Name.mediaControllerChanged, object: nil)
-        case .profileSelection:
-            applyProfileSettings(selectedProfiles)
-            useMinimalisticUI = Defaults[.enableMinimalisticUI]
         case .layout:
             applyLayoutChoice()
         case .finished:
@@ -194,10 +179,6 @@ struct OnboardingView: View {
     }
 
     // MARK: - Permission Request Logic
-
-    func requestCameraPermission() async {
-        await AVCaptureDevice.requestAccess(for: .video)
-    }
 
     func requestCalendarPermission() async {
         _ = await calendarService.requestAccess()

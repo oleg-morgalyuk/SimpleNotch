@@ -21,31 +21,17 @@ import SwiftUI
 
 struct DynamicIslandHeader: View {
     @EnvironmentObject var vm: DynamicIslandViewModel
-    @EnvironmentObject var webcamManager: WebcamManager
     @ObservedObject var batteryModel = BatteryStatusViewModel.shared
     @ObservedObject var coordinator = DynamicIslandViewCoordinator.shared
     @ObservedObject var clipboardManager = ClipboardManager.shared
     @ObservedObject var shelfState = ShelfStateViewModel.shared
     @ObservedObject var timerManager = TimerManager.shared
     @ObservedObject var doNotDisturbManager = DoNotDisturbManager.shared
-    @ObservedObject var screenCleaningManager = ScreenCleaningManager.shared
-    @ObservedObject var keyboardCleaningManager = KeyboardCleaningManager.shared
-    @ObservedObject var caffeinateManager = CaffeinateManager.shared
     @State private var showClipboardPopover = false
-    @State private var showColorPickerPopover = false
     @State private var showTimerPopover = false
-    @State private var showPerAppVolumePopover = false
-    @State private var showCaffeinatePopover = false
     @Default(.enableTimerFeature) var enableTimerFeature
     @Default(.timerDisplayMode) var timerDisplayMode
     @Default(.showClipboardIcon) var showClipboardIcon
-    @Default(.showColorPickerIcon) var showColorPickerIcon
-    @Default(.enablePerAppVolume) var enablePerAppVolume
-    @Default(.showPerAppVolumeIcon) var showPerAppVolumeIcon
-    @Default(.enableCaffeinate) var enableCaffeinate
-    @Default(.showCaffeinateIcon) var showCaffeinateIcon
-    @Default(.showScreenCleaningIcon) var showScreenCleaningIcon
-    @Default(.showKeyboardCleaningIcon) var showKeyboardCleaningIcon
     @Default(.clipboardDisplayMode) var clipboardDisplayMode
     @Default(.clipboardProvider) var clipboardProvider
     @Default(.showBatteryIndicator) var showBatteryIndicator
@@ -62,19 +48,9 @@ struct DynamicIslandHeader: View {
     /// against `timer`'s 16. These sizes were solved so every glyph lands on
     /// 16pt of ink height, which is what actually makes a mixed row look even.
     private static let headerGlyphSizes: [String: CGFloat] = [
-        "web.camera": 14.5,
         "list.clipboard": 13,
-        "eyedropper": 14.3,
         "timer": 14.4,
         "gearshape": 14.2,
-        // Not solved against measured ink the way the others were: the three
-        // sliders stand slightly taller than `timer`, so this trims to match.
-        "slider.vertical.3": 13.8,
-        // Unlike the sizes above, these two were not solved against measured
-        // ink height -- they are the row default, nudged down because the cup
-        // glyph carries a saucer and so reads a shade wider than `timer`.
-        "cup.and.saucer": 14.0,
-        "cup.and.saucer.fill": 14.0
     ]
 
     /// One glyph in the header row, on a common centre.
@@ -123,27 +99,9 @@ struct DynamicIslandHeader: View {
             // of this size.
             HStack(spacing: 8) {
                 if vm.notchState == .open && !enableMinimalisticUI {
-                    if Defaults[.showMirror] {
-                        Button(action: {
-                            vm.toggleCameraPreview()
-                        }) {
-                            Capsule()
-                                .fill(.black)
-                                .frame(width: 30, height: 30)
-                                .overlay {
-                                    headerGlyph("web.camera")
-                                }
-                        }
-                        .buttonStyle(PlainButtonStyle())
-                    }
                     
                     if Defaults[.enableClipboardManager]
-                        && showClipboardIcon
-                        // With an external provider the icon is the way into that app,
-                        // so it stays put no matter which built-in display mode is set.
-                        // (`clipboardProvider` is observed so this re-evaluates on change.)
-                        && (ClipboardProviderManager.resolvedProvider.isExternal
-                            || clipboardDisplayMode != .separateTab) {
+                        && showClipboardIcon {
                         Button(action: {
                             // An external clipboard app takes the tap instead of Atoll's own UI.
                             if ClipboardProviderManager.handleClipboardTrigger() { return }
@@ -154,8 +112,6 @@ struct DynamicIslandHeader: View {
                                 ClipboardPanelManager.shared.toggleClipboardPanel()
                             case .popover:
                                 showClipboardPopover.toggle()
-                            case .separateTab:
-                                coordinator.currentView = .notes
                             case .notchTab:
                                 // Cancel the auto-close armed by toggleNotchOpen so it can't
                                 // close the notch shortly after we switch into the clipboard tab.
@@ -193,39 +149,6 @@ struct DynamicIslandHeader: View {
                         }
                     }
                     
-                    // ColorPicker button
-                    if Defaults[.enableColorPickerFeature] && showColorPickerIcon{
-                        Button(action: {
-                            switch Defaults[.colorPickerDisplayMode] {
-                            case .panel:
-                                ColorPickerPanelManager.shared.toggleColorPickerPanel()
-                            case .popover:
-                                showColorPickerPopover.toggle()
-                            }
-                        }) {
-                            Capsule()
-                                .fill(.black)
-                                .frame(width: 30, height: 30)
-                                .overlay {
-                                    headerGlyph("eyedropper")
-                                }
-                        }
-                        .buttonStyle(PlainButtonStyle())
-                        .popover(isPresented: $showColorPickerPopover, arrowEdge: .bottom) {
-                            ColorPickerPopover()
-                        }
-                        .onChange(of: showColorPickerPopover) { isActive in
-                            vm.isColorPickerPopoverActive = isActive
-                            
-                            // If popover was closed, trigger a hover recheck
-                            if !isActive {
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                                    vm.shouldRecheckHover.toggle()
-                                }
-                            }
-                        }
-                    }
-                    
                     if Defaults[.enableTimerFeature] && timerDisplayMode == .popover {
                         Button(action: {
                             withAnimation(.smooth) {
@@ -253,96 +176,6 @@ struct DynamicIslandHeader: View {
                         }
                     }
                     
-                    if enablePerAppVolume && showPerAppVolumeIcon {
-                        Button(action: {
-                            withAnimation(.smooth) {
-                                showPerAppVolumePopover.toggle()
-                            }
-                        }) {
-                            Capsule()
-                                .fill(.black)
-                                .frame(width: 30, height: 30)
-                                .overlay {
-                                    headerGlyph("slider.vertical.3")
-                                }
-                        }
-                        .buttonStyle(PlainButtonStyle())
-                        .popover(isPresented: $showPerAppVolumePopover, arrowEdge: .bottom) {
-                            PerAppVolumePopover()
-                        }
-                        .onChange(of: showPerAppVolumePopover) { isActive in
-                            vm.isPerAppVolumePopoverActive = isActive
-
-                            if !isActive {
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                                    vm.shouldRecheckHover.toggle()
-                                }
-                            }
-                        }
-                    }
-
-                    if enableCaffeinate && showCaffeinateIcon {
-                        Button(action: {
-                            withAnimation(.smooth) {
-                                showCaffeinatePopover.toggle()
-                            }
-                        }) {
-                            Capsule()
-                                .fill(.black)
-                                .frame(width: 30, height: 30)
-                                .overlay {
-                                    // Tinting the active state is the only
-                                    // signal the closed row can give that the
-                                    // Mac is being held awake, so it is not
-                                    // just a filled-vs-hollow glyph swap.
-                                    headerGlyph(
-                                        caffeinateManager.isActive ? "cup.and.saucer.fill" : "cup.and.saucer",
-                                        color: caffeinateManager.isActive ? .yellow : .white
-                                    )
-                                }
-                        }
-                        .buttonStyle(PlainButtonStyle())
-                        .popover(isPresented: $showCaffeinatePopover, arrowEdge: .bottom) {
-                            CaffeinatePopover()
-                        }
-                        .onChange(of: showCaffeinatePopover) { isActive in
-                            vm.isCaffeinatePopoverActive = isActive
-
-                            if !isActive {
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                                    vm.shouldRecheckHover.toggle()
-                                }
-                            }
-                        }
-                    }
-
-                    // Cleaning quick toggles (opt-in)
-                    if showScreenCleaningIcon {
-                        QuickToggleButton(
-                            isActive: screenCleaningManager.isActive,
-                            help: "Clean screen",
-                            action: { screenCleaningManager.toggle() }
-                        ) {
-                            headerGlyph(
-                                "sparkles.tv.fill",
-                                color: screenCleaningManager.isActive ? .accentColor : .white
-                            )
-                        }
-                    }
-
-                    if showKeyboardCleaningIcon {
-                        QuickToggleButton(
-                            isActive: keyboardCleaningManager.isActive,
-                            help: "Clean keyboard",
-                            action: { keyboardCleaningManager.toggle() }
-                        ) {
-                            headerGlyph(
-                                "keyboard.badge.eye",
-                                color: keyboardCleaningManager.isActive ? .accentColor : .white
-                            )
-                        }
-                    }
-
                     if Defaults[.settingsIconInNotch] {
                         Button(action: {
                             SettingsWindowController.shared.showWindow()
@@ -423,12 +256,6 @@ struct DynamicIslandHeader: View {
                     ClipboardPanelManager.shared.toggleClipboardPanel()
                 case .popover:
                     showClipboardPopover.toggle()
-                case .separateTab:
-                    if coordinator.currentView == .notes {
-                        coordinator.currentView = .home
-                    } else {
-                        coordinator.currentView = .notes
-                    }
                 case .notchTab:
                     // Same as the header button: don't let the armed auto-close fire after
                     // we switch into the clipboard tab.
@@ -445,18 +272,6 @@ struct DynamicIslandHeader: View {
             // Handle keyboard shortcut for popover mode
             if Defaults[.enableClipboardManager] && clipboardDisplayMode == .popover {
                 showClipboardPopover.toggle()
-            }
-        }
-        .onChange(of: enablePerAppVolume) { _, newValue in
-            if !newValue {
-                showPerAppVolumePopover = false
-                vm.isPerAppVolumePopoverActive = false
-            }
-        }
-        .onChange(of: enableCaffeinate) { _, newValue in
-            if !newValue {
-                showCaffeinatePopover = false
-                vm.isCaffeinatePopoverActive = false
             }
         }
         .onChange(of: enableTimerFeature) { _, newValue in
@@ -479,12 +294,10 @@ private extension DynamicIslandHeader {
         Defaults[.settingsIconInNotch]
             && Defaults[.enableClipboardManager]
             && Defaults[.showClipboardIcon]
-            && Defaults[.showColorPickerIcon]
             && Defaults[.enableTimerFeature]
     }
 }
 
-/// Quick toggle button in the notch: same capsule styling as the existing camera/clipboard/color-picker
 /// buttons, just with an added "active" highlight state.
 private struct QuickToggleButton<Glyph: View>: View {
     let isActive: Bool
@@ -510,5 +323,4 @@ private struct QuickToggleButton<Glyph: View>: View {
 #Preview {
     DynamicIslandHeader()
         .environmentObject(DynamicIslandViewModel())
-        .environmentObject(WebcamManager.shared)
 }

@@ -1369,11 +1369,7 @@ class BluetoothAudioManager: ObservableObject {
         let matchingDict: CFDictionary = IOServiceMatching("AppleDeviceManagementHIDEventService")
 
         let servicePort: mach_port_t
-        if #available(macOS 12.0, *) {
-            servicePort = kIOMainPortDefault
-        } else {
-            servicePort = kIOMasterPortDefault
-        }
+        servicePort = kIOMainPortDefault
 
         let kernResult = IOServiceGetMatchingServices(servicePort, matchingDict, &iterator)
 

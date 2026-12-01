@@ -18,7 +18,7 @@
 
 import XCTest
 
-@testable import Atoll
+@testable import SimpleNotch
 
 /// A cancelled Developer Tools Access prompt makes `log stream` exit at once;
 /// restarting it on a fixed delay re-prompted the user every few seconds (#280).
@@ -52,5 +52,32 @@ final class LogStreamRestartPolicyTests: XCTestCase {
         _ = policy.restartDelay(afterRuntime: 1, baseDelay: 2)
         policy.reset()
         XCTAssertEqual(policy.restartDelay(afterRuntime: 1, baseDelay: 2), 4)
+    }
+}
+
+final class FocusLogEventTests: XCTestCase {
+    private func line(starting: Int, mode: String) -> String {
+        "2026-12-01 20:24:14.000 Df duetexpertd[1:2] [com.apple.duetexpertd.atx:modes] processing new userFocusComputedModeEvent: " +
+        "BMUserFocusModeComputed with mode: 00000000-0000-0000-0000-000000000000, starting: \(starting), " +
+        "updateReason: UserAction, semanticType: Work, updateSource: Cloud, semanticModeIdentifier: \(mode)"
+    }
+
+    func testReadsAFocusTurningOn() {
+        XCTAssertEqual(
+            FocusLogEvent.parse(line(starting: 1, mode: "com.apple.focus.work")),
+            FocusLogEvent(identifier: "com.apple.focus.work", isStarting: true)
+        )
+    }
+
+    func testReadsAFocusTurningOff() {
+        XCTAssertEqual(
+            FocusLogEvent.parse(line(starting: 0, mode: "com.apple.donotdisturb.mode.default")),
+            FocusLogEvent(identifier: "com.apple.donotdisturb.mode.default", isStarting: false)
+        )
+    }
+
+    func testIgnoresOtherLines() {
+        XCTAssertNil(FocusLogEvent.parse("Filtering the log data using \"eventMessage CONTAINS semanticModeIdentifier\""))
+        XCTAssertNil(FocusLogEvent.parse("semanticModeIdentifier: com.apple.focus.work"))
     }
 }

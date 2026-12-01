@@ -395,7 +395,6 @@ class CameraMonitor: ObservableObject {
             mElement: CMIOObjectPropertyElement(kCMIOObjectPropertyElementWildcard)
         )
         
-        let atollIsCapturing = WebcamManager.shared.isSessionRunning
         
         // Check if any camera device is running
         for deviceID in cameraDeviceIDs {
@@ -417,10 +416,8 @@ class CameraMonitor: ObservableObject {
             // Camera Extensions can report themselves running somewhere while
             // no app has them open — their host process keeps the stream up —
             // and macOS shows no indicator then. For an external camera
-            // AVFoundation can vouch for, its per-app answer wins, unless the
-            // stream may be Atoll's own mirror.
-            if !atollIsCapturing,
-               let uid = deviceUID(deviceID),
+            // AVFoundation can vouch for, its per-app answer wins.
+            if let uid = deviceUID(deviceID),
                let captureDevice = captureDevicesByUID[uid],
                captureDevice.deviceType != .builtInWideAngleCamera,
                !captureDevice.isInUseByAnotherApplication {

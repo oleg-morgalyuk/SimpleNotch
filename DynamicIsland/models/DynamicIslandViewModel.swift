@@ -43,13 +43,11 @@ class DynamicIslandViewModel: NSObject, ObservableObject {
     var onViewTeardown: (() -> Void)?
     
     @Published var hideOnClosed: Bool = true
-    @Published var isHoveringCalendar: Bool = false
     /// The pointer is over the tab bar while swiping between tabs is on, so a horizontal
     /// swipe there switches tabs instead of skipping tracks (#794).
     @Published var isHoveringSwipeableTabBar: Bool = false
     @Published var isBatteryPopoverActive: Bool = false
     @Published var isClipboardPopoverActive: Bool = false
-    @Published var isColorPickerPopoverActive: Bool = false
     @Published var isStatsPopoverActive: Bool = false
     @Published var isReminderPopoverActive: Bool = false
     /// Whether any output picker popover is open.
@@ -79,14 +77,11 @@ class DynamicIslandViewModel: NSObject, ObservableObject {
         }
     }
     @Published var isTimerPopoverActive: Bool = false
-    @Published var isPerAppVolumePopoverActive: Bool = false
-    @Published var isCaffeinatePopoverActive: Bool = false
     @Published var shouldRecheckHover: Bool = false
     @Published var isScrollGestureActive: Bool = false
     private var scrollGestureSuppressionTokens: Set<UUID> = []
     @Published private(set) var isAutoCloseSuppressed: Bool = false
     private var autoCloseSuppressionTokens: Set<UUID> = []
-    private let clipboardFocusWindow: TimeInterval = 10
 
     func setScrollGestureSuppression(_ active: Bool, token: UUID) {
         if active {
@@ -122,21 +117,6 @@ class DynamicIslandViewModel: NSObject, ObservableObject {
         isAutoCloseSuppressed = false
     }
 
-    private func focusClipboardTabIfNeeded() {
-        guard !Defaults[.enableMinimalisticUI] else { return }
-        guard ClipboardProviderManager.usesBuiltInClipboard else { return }
-        guard Defaults[.clipboardDisplayMode] == .separateTab else { return }
-        guard let lastCopyDate = ClipboardManager.shared.lastCopiedItemDate else { return }
-        guard Date().timeIntervalSince(lastCopyDate) <= clipboardFocusWindow else { return }
-        guard coordinator.currentView != .notes else { return }
-        withAnimation(.smooth) {
-            coordinator.currentView = .notes
-        }
-    }
-    
-    let webcamManager = WebcamManager.shared
-    @Published var isCameraExpanded: Bool = false
-    @Published var isRequestingAuthorization: Bool = false
 
     @Published var screen: String?
 
@@ -265,40 +245,6 @@ class DynamicIslandViewModel: NSObject, ObservableObject {
             }
             .store(in: &cancellables)
 
-        // The tab decides the height, so the size has to be recomputed when the
-        // tab changes. Without this `notchSize` keeps whatever the previous tab
-        // resolved to, and the views that measure their content against it --
-        // NotchTimerView, the calendar -- lay out for the tab you left.
-        //
-        // Applied without animation and without touching the window, matching
-        // AppDelegate's tab-switch resize, which is immediate and already owns
-        // the window. Animating this while the window jumped left the two
-        // disagreeing for the length of the animation, and a pointer inside the
-        // notch but outside the shrunken content shape reads as a hover exit,
-        // which closes the notch.
-        //
-        // `@Published` fires on willSet, so `currentView` still holds the old
-        // value at emission time; `receive(on:)` hops a run loop tick so the
-        // new one is read.
-        // Same reasoning as the tab-switch sink below, including the lack of an
-        // animation: the mode changes the height, so notchSize has to follow it,
-        // and it has to land on the same frame the window does. Tweening this
-        // while the window moved separately left the container sized for one
-        // mode around content laid out for the other, and the old grid painted
-        // on over the new one. The window is left to AppDelegate's observer.
-        Defaults.publisher(.calendarViewMode, options: [])
-            .map { $0.newValue }
-            .removeDuplicates()
-            .receive(on: RunLoop.main)
-            .sink { [weak self] _ in
-                guard let self else { return }
-                guard self.notchState == .open else { return }
-                let updatedTarget = self.calculateDynamicNotchSize()
-                guard self.notchSize != updatedTarget else { return }
-                self.notchSize = updatedTarget
-            }
-            .store(in: &cancellables)
-
         coordinator.$currentView
             .removeDuplicates()
             .receive(on: RunLoop.main)
@@ -308,27 +254,6 @@ class DynamicIslandViewModel: NSObject, ObservableObject {
                 let updatedTarget = self.calculateDynamicNotchSize()
                 guard self.notchSize != updatedTarget else { return }
                 self.notchSize = updatedTarget
-            }
-            .store(in: &cancellables)
-
-        coordinator.$notesLayoutState
-            .removeDuplicates()
-            .receive(on: RunLoop.main)
-            .sink { [weak self] _ in
-                guard let self else { return }
-                guard self.notchState == .open else { return }
-                let updatedTarget = self.calculateDynamicNotchSize()
-                guard self.notchSize != updatedTarget else { return }
-                withAnimation(.easeInOut(duration: 0.25)) {
-                    self.notchSize = updatedTarget
-                }
-                if let delegate = AppDelegate.shared {
-                    delegate.ensureWindowSize(
-                        addShadowPadding(to: updatedTarget, isMinimalistic: Defaults[.enableMinimalisticUI]),
-                        animated: true,
-                        force: false
-                    )
-                }
             }
             .store(in: &cancellables)
 
@@ -357,18 +282,13 @@ class DynamicIslandViewModel: NSObject, ObservableObject {
 
         Publishers.MergeMany(
             Defaults.publisher(.enableLyrics, options: []).map { _ in () }.eraseToAnyPublisher(),
-            Defaults.publisher(.showCalendar, options: []).map { _ in () }.eraseToAnyPublisher(),
-            Defaults.publisher(.showCalendarBesideMusicPlayer, options: []).map { _ in () }.eraseToAnyPublisher(),
-            Defaults.publisher(.showCalendarDatePicker, options: []).map { _ in () }.eraseToAnyPublisher(),
             Defaults.publisher(.showStandardMediaControls, options: []).map { _ in () }.eraseToAnyPublisher(),
             Defaults.publisher(.autoHideInactiveNotchMediaPlayer, options: []).map { _ in () }.eraseToAnyPublisher(),
-            Defaults.publisher(.showMirror, options: []).map { _ in () }.eraseToAnyPublisher(),
             Defaults.publisher(.lyricsPanelWidth, options: []).map { _ in () }.eraseToAnyPublisher(),
             Defaults.publisher(.lyricsPanelOffset, options: []).map { _ in () }.eraseToAnyPublisher(),
             MusicManager.shared.$isPlaying.map { _ in () }.eraseToAnyPublisher(),
             MusicManager.shared.$songTitle.map { _ in () }.eraseToAnyPublisher(),
-            MusicManager.shared.$artistName.map { _ in () }.eraseToAnyPublisher(),
-            WebcamManager.shared.$cameraAvailable.map { _ in () }.eraseToAnyPublisher()
+            MusicManager.shared.$artistName.map { _ in () }.eraseToAnyPublisher()
         )
             .receive(on: RunLoop.main)
             .sink { [weak self] _ in
@@ -466,10 +386,6 @@ class DynamicIslandViewModel: NSObject, ObservableObject {
             coordinator.currentView = target
         } else if notchState == .closed {
             coordinator.selectOpenDestination()
-            if !Defaults[.enableMinimalisticUI], TerminalManager.shared.shouldOpenToTerminal() {
-                coordinator.currentView = .terminal
-                openedToRunningCommand = true
-            }
         }
         let targetSize = calculateDynamicNotchSize()
 
@@ -502,7 +418,6 @@ class DynamicIslandViewModel: NSObject, ObservableObject {
         // Force music information update when notch is opened
         MusicManager.shared.forceUpdate()
         if target == nil && !coordinator.selectedOpenDestination.isFixed && !openedToRunningCommand {
-            focusClipboardTabIfNeeded()
         }
     }
     
@@ -596,45 +511,4 @@ class DynamicIslandViewModel: NSObject, ObservableObject {
         }
     }
     
-    func toggleCameraPreview() {
-        if isRequestingAuthorization {
-            return
-        }
-
-        switch webcamManager.authorizationStatus {
-        case .authorized:
-            if webcamManager.isSessionRunning {
-                webcamManager.stopSession()
-                isCameraExpanded = false
-            } else if webcamManager.cameraAvailable {
-                webcamManager.startSession()
-                isCameraExpanded = true
-            }
-
-        case .denied, .restricted:
-            DispatchQueue.main.async {
-                NSApp.setActivationPolicy(.regular)
-                NSApp.activate(ignoringOtherApps: true)
-
-                let alert = NSAlert()
-                alert.messageText = String(localized: "Camera Access Required")
-                alert.informativeText = String(localized: "Please allow camera access in System Settings.")
-                alert.addButton(withTitle: String(localized: "OK"))
-                alert.runModal()
-
-                NSApp.setActivationPolicy(.accessory)
-                NSApp.deactivate()
-            }
-
-        case .notDetermined:
-            isRequestingAuthorization = true
-            webcamManager.checkAndRequestVideoAuthorization()
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-                self.isRequestingAuthorization = false
-            }
-
-        default:
-            break
-        }
-    }
 }

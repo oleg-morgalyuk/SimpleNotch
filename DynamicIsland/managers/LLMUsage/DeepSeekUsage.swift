@@ -10,7 +10,7 @@ protocol DeepSeekAPIKeyProviding {
 }
 
 enum DeepSeekKeychain {
-    private static let service = "com.Ebullioscopic.Atoll.deepseek"
+    private static let service = "io.github.oleg-morgalyuk.SimpleNotch.deepseek"
     private static let account = "api-key"
 
     private static var baseQuery: [String: Any] {

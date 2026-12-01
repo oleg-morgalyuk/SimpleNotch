@@ -3,7 +3,7 @@ import Security
 
 /// An explicitly supplied token, scoped to its GitHub host. Never stored in Defaults.
 enum CopilotTokenStore {
-    private static let service = "com.Ebullioscopic.Atoll.copilot-usage"
+    private static let service = "io.github.oleg-morgalyuk.SimpleNotch.copilot-usage"
     private static func query(host: String) -> [String: Any] {
         [kSecClass as String: kSecClassGenericPassword,
          kSecAttrService as String: service,
