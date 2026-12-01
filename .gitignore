@@ -175,3 +175,6 @@ CLAUDE.md
 # Installer builds
 /dist/
 !scripts/make-dmg.sh
+
+# The current preview installer is committed at the root, so the README can link to it
+!/SimpleNotch.dmg

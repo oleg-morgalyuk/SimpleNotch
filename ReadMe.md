@@ -22,7 +22,9 @@ Simple Notch turns the notch into a small, quiet surface for what is happening o
 
 ## Install
 
-**Download** the latest `SimpleNotch-<version>.dmg` from the [Releases](https://github.com/oleg-morgalyuk/SimpleNotch/releases) page, open it, and drag **Simple Notch** to **Applications**. No release is published yet. Until there is one, build the installer yourself, which takes a few minutes and needs Xcode (see [Build from source](#build-from-source)):
+**[Download SimpleNotch.dmg](https://github.com/oleg-morgalyuk/SimpleNotch/raw/dev/SimpleNotch.dmg)**, open it, and drag **Simple Notch** to **Applications**. This is the latest preview build; it is a plain file in this repository (about 21 MB), not a published release.
+
+To build the installer yourself, which takes a few minutes and needs Xcode (see [Build from source](#build-from-source)):
 
 ```sh
 git clone https://github.com/oleg-morgalyuk/SimpleNotch.git && cd SimpleNotch
