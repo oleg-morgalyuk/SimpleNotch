@@ -499,15 +499,33 @@ class DynamicIslandViewModel: NSObject, ObservableObject {
 
     private var helloCloseScheduled = false
 
+    /// True while the welcome greeting dissolves, just before the notch closes.
+    @Published private(set) var isHelloFading = false
+
+    /// The greeting takes `HelloAnimation.drawDuration` to write itself out. It is
+    /// given a moment to rest, dissolves, and only then does the notch close, so
+    /// nothing is cut off and nothing changes while it is still on screen.
     func closeHello() {
         guard !helloCloseScheduled else { return }
         helloCloseScheduled = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + 3.5) { [weak self] in
+
+        let restBeforeFade: TimeInterval = 1.2
+        let fade: TimeInterval = 0.8
+        let fadeStart = HelloAnimation.drawDuration + restBeforeFade
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + fadeStart) { [weak self] in
             guard let self else { return }
-            self.coordinator.firstLaunch = false
+            withAnimation(.easeInOut(duration: fade)) {
+                self.isHelloFading = true
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + fadeStart + fade) { [weak self] in
+            guard let self else { return }
             withAnimation(self.animationLibrary.animation) {
+                self.coordinator.firstLaunch = false
                 self.close()
             }
+            self.isHelloFading = false
         }
     }
     

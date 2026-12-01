@@ -17,10 +17,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Focus:** When a Focus changes, the notch shows its icon, name and On or Off for a moment, over music too. After that a small icon stays only while nothing else is showing. The label and brief toast settings are gone.
 
 ### Fixed
+- **First launch:** The welcome greeting finishes writing itself, rests, and dissolves before the notch closes, instead of being cut off.
 - **Battery:** Maximum Capacity matches System Settings instead of always showing 100%.
 - **Focus:** Focus changes are picked up without Full Disk Access.
 - **Privacy:** The Focus icon stays next to the camera and microphone indicators instead of disappearing.
 - **Focus:** The icon sits clear of the camera housing.
+- **Focus:** With Full Disk Access, the notch shows each Focus with the icon, color and name you set in System Settings instead of Apple's defaults. Full Disk Access is offered in the welcome window.
 - **Onboarding:** The Calendar permission shows as allowed as soon as you answer.
 
 ### Removed

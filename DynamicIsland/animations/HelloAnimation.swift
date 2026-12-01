@@ -112,6 +112,9 @@ struct GlowingSnake<
 }
 
 struct HelloAnimation: View {
+    /// Seconds the greeting takes to write itself out.
+    static let drawDuration: TimeInterval = 4.0
+
     @State private var progress: Double = 0.0
     
     var body: some View {
@@ -124,7 +127,7 @@ struct HelloAnimation: View {
         )
         .onAppear {
             withAnimation(
-                .easeInOut(duration: 4.0)
+                .easeInOut(duration: Self.drawDuration)
             ) {
                 progress = 1.0
             }

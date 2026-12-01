@@ -1560,7 +1560,13 @@ private enum FocusMetadataDecoder {
     }
 }
 
-private final class FocusMetadataReader {
+/// How a Focus looks in System Settings: the symbol and color its owner chose.
+struct FocusAppearance {
+    let symbolName: String
+    let color: Color
+}
+
+final class FocusMetadataReader {
     private let pathToDatabase:URL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/DoNotDisturb/DB/ModeConfigurations.json")
 
     struct DNDConfigRoot: Codable {
@@ -1586,36 +1592,59 @@ private final class FocusMetadataReader {
 
     static let shared = FocusMetadataReader()
 
-    private func getModeConfig(for focusName: String, identifier: String? = nil) -> DNDMode? {
-        guard FullDiskAccessAuthorization.hasPermission() else { return nil }
+    private let cacheLock = NSLock()
+    private var cachedModes: [DNDMode] = []
+    private var cachedModificationDate: Date?
 
-        let trimmedName = focusName.trimmingCharacters(in: .whitespacesAndNewlines)
-        let trimmedIdentifier = identifier?.trimmingCharacters(in: .whitespacesAndNewlines)
+    /// The modes in the file, read again only when the file has changed.
+    private func modes() -> [DNDMode] {
+        guard FullDiskAccessAuthorization.hasPermission(),
+              let attributes = try? FileManager.default.attributesOfItem(atPath: pathToDatabase.path),
+              let modified = attributes[.modificationDate] as? Date
+        else { return [] }
+
+        cacheLock.lock()
+        defer { cacheLock.unlock() }
+        if cachedModificationDate == modified { return cachedModes }
 
         do {
             let data = try Data(contentsOf: pathToDatabase)
             let root = try JSONDecoder().decode(DNDConfigRoot.self, from: data)
-
-            for entry in root.data {
-                for wrapper in entry.modeConfigurations.values {
-                    let mode = wrapper.mode
-
-                    if let id = trimmedIdentifier, !id.isEmpty,
-                       mode.modeIdentifier.compare(id, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame {
-                        return mode
-                    }
-
-                    if !trimmedName.isEmpty,
-                       mode.name.compare(trimmedName, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame {
-                        return mode
-                    }
-                }
-            }
+            cachedModes = root.data.flatMap { $0.modeConfigurations.values.map(\.mode) }
+            cachedModificationDate = modified
         } catch {
             print("ModeConfigurations.json decode error: \(error)")
+            return []
         }
+        return cachedModes
+    }
 
+    private func getModeConfig(for focusName: String, identifier: String? = nil) -> DNDMode? {
+        let trimmedName = focusName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedIdentifier = identifier?.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        for mode in modes() {
+            if let id = trimmedIdentifier, !id.isEmpty,
+               mode.modeIdentifier.compare(id, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame {
+                return mode
+            }
+            if !trimmedName.isEmpty,
+               mode.name.compare(trimmedName, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame {
+                return mode
+            }
+        }
         return nil
+    }
+
+    /// The symbol and color set for this Focus, or `nil` without Full Disk Access.
+    func appearance(for focus: String, identifier: String? = nil) -> FocusAppearance? {
+        guard let mode = getModeConfig(for: focus, identifier: identifier),
+              let symbol = mode.symbolImageName, !symbol.isEmpty
+        else { return nil }
+        return FocusAppearance(
+            symbolName: symbol,
+            color: mode.tintColorName.map(Color.stringToColor(for:)) ?? .indigo
+        )
     }
 
     func getDisplayName(for focus: String, identifier: String? = nil) -> String {

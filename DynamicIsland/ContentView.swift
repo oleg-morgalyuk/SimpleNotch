@@ -1196,6 +1196,9 @@ struct ContentView: View {
                       HelloAnimation().frame(width: 200, height: 80).onAppear(perform: {
                           vm.closeHello()
                       })
+                      .opacity(vm.isHelloFading ? 0 : 1)
+                      .blur(radius: vm.isHelloFading ? 6 : 0)
+                      .scaleEffect(vm.isHelloFading ? 0.94 : 1)
                       .padding(.top, 40)
                       Spacer()
                   } else {

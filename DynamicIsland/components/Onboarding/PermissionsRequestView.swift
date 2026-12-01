@@ -28,6 +28,7 @@ struct OnboardingPermissionsView: View {
     let requestCalendar: () async -> Void
 
     @ObservedObject private var accessibility = AccessibilityPermissionStore.shared
+    @ObservedObject private var fullDiskAccess = FullDiskAccessPermissionStore.shared
     @State private var calendarStatus = EKEventStore.authorizationStatus(for: .event)
 
     var body: some View {
@@ -65,6 +66,16 @@ struct OnboardingPermissionsView: View {
                     },
                     onOpenSettings: { openPrivacySettings("Privacy_Calendars") }
                 )
+                Divider().padding(.leading, 58)
+                PermissionRow(
+                    systemName: "internaldrive.fill",
+                    tint: .gray,
+                    title: "Full Disk Access",
+                    detail: "Lets the notch show your Focus modes with the icons, colors and names you chose.",
+                    state: fullDiskAccess.isAuthorized ? .allowed : .notDetermined,
+                    onAllow: { fullDiskAccess.requestAccessPrompt() },
+                    onOpenSettings: { fullDiskAccess.openSystemSettings() }
+                )
             }
             .onboardingCardBackground()
             .frame(maxWidth: 480)
@@ -91,6 +102,7 @@ struct OnboardingPermissionsView: View {
     private func refreshStatuses() {
         calendarStatus = EKEventStore.authorizationStatus(for: .event)
         accessibility.refreshStatus()
+        fullDiskAccess.refreshStatus()
     }
 
     private func openPrivacySettings(_ anchor: String) {

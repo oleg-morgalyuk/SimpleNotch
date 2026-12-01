@@ -19,21 +19,40 @@
 import AppKit
 import SwiftUI
 
+/// The icon and color of a Focus as its owner set them in System Settings. Without
+/// Full Disk Access those cannot be read, so Apple's defaults stand in.
+struct FocusLook {
+    let icon: Image
+    let color: Color
+
+    init(identifier: String, name: String) {
+        let mode = FocusModeType.resolve(identifier: identifier, name: name)
+        if let chosen = FocusMetadataReader.shared.appearance(for: name, identifier: identifier) {
+            // Some of Apple's symbols are private; fall back to the default icon for those.
+            let isPublic = NSImage(systemSymbolName: chosen.symbolName, accessibilityDescription: nil) != nil
+            icon = isPublic
+                ? Image(systemName: chosen.symbolName)
+                : (Image(internalSystemName: chosen.symbolName) ?? mode.resolvedActiveIcon(usePrivateSymbol: true))
+            color = chosen.color
+        } else {
+            icon = mode.resolvedActiveIcon(usePrivateSymbol: true)
+            color = mode.accentColor
+        }
+    }
+}
+
 /// The icon of the Focus that is on, drawn at a fixed size.
 struct FocusGlyph: View {
     @ObservedObject private var manager = DoNotDisturbManager.shared
     var size: CGFloat = 16
 
     var body: some View {
-        let mode = FocusModeType.resolve(
-            identifier: manager.currentFocusModeIdentifier,
-            name: manager.currentFocusModeName
-        )
-        mode.resolvedActiveIcon(usePrivateSymbol: true)
+        let look = FocusLook(identifier: manager.currentFocusModeIdentifier, name: manager.currentFocusModeName)
+        look.icon
             .resizable()
             .scaledToFit()
             .frame(width: size, height: size)
-            .foregroundStyle(mode.accentColor)
+            .foregroundStyle(look.color)
             .accessibilityLabel(Text(manager.currentFocusModeName))
     }
 }
@@ -47,15 +66,15 @@ struct FocusActivity: View {
     private static let iconSize: CGFloat = 16
     /// Just the icon, set well away from the camera housing. Its corners curve
     /// into the menu bar and the real notch can be a few points wider than the
-    /// size macOS reports, so the icon keeps a gap of 22 points.
-    private static let idleSideWidth: CGFloat = 48
-    private static let idleIconInset: CGFloat = 10
+    /// size macOS reports, so the icon keeps a gap of about 23 points.
+    private static let idleSideWidth: CGFloat = 44
+    private static let idleIconInset: CGFloat = 5
     private static let nameFont = NSFont.systemFont(ofSize: 13, weight: .semibold)
 
     private var alert: FocusAlert? { manager.focusAlert }
 
-    private var mode: FocusModeType {
-        FocusModeType.resolve(
+    private var look: FocusLook {
+        FocusLook(
             identifier: alert?.identifier ?? manager.currentFocusModeIdentifier,
             name: alert?.name ?? manager.currentFocusModeName
         )
@@ -73,11 +92,11 @@ struct FocusActivity: View {
     var body: some View {
         HStack(spacing: 0) {
             HStack(spacing: 6) {
-                mode.resolvedActiveIcon(usePrivateSymbol: true)
+                look.icon
                     .resizable()
                     .scaledToFit()
                     .frame(width: Self.iconSize, height: Self.iconSize)
-                    .foregroundStyle(mode.accentColor)
+                    .foregroundStyle(look.color)
                 if let alert {
                     Text(alert.name)
                         .font(Font(Self.nameFont))
@@ -95,7 +114,7 @@ struct FocusActivity: View {
                 if let alert {
                     Text(alert.isOn ? "On" : "Off")
                         .font(Font(Self.nameFont))
-                        .foregroundStyle(alert.isOn ? mode.accentColor : .secondary)
+                        .foregroundStyle(alert.isOn ? look.color : .secondary)
                         .padding(.horizontal, 10)
                 }
             }
