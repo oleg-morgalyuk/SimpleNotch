@@ -171,3 +171,7 @@ TemporaryAssets/
 
 # Local Claude Code guidance
 CLAUDE.md
+
+# Installer builds
+/dist/
+!scripts/make-dmg.sh
