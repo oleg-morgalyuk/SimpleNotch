@@ -17,8 +17,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Focus:** When a Focus changes, the notch shows its icon, name and On or Off for a moment, over music too. After that a small icon stays only while nothing else is showing. The label and brief toast settings are gone.
 
 ### Fixed
+- **Battery:** Maximum Capacity matches System Settings instead of always showing 100%.
 - **Focus:** Focus changes are picked up without Full Disk Access.
-- **Privacy:** The Focus icon no longer takes the place of the camera and microphone indicators.
+- **Privacy:** The Focus icon stays next to the camera and microphone indicators instead of disappearing.
+- **Focus:** The icon sits clear of the camera housing.
+- **Onboarding:** The Calendar permission shows as allowed as soon as you answer.
 
 ### Removed
 - **Tools:** Calendar view in the notch, color picker, Keep Awake, screen and keyboard cleaning, mirror, terminal, notes, Screen Assistant and the per-app volume mixer. Calendar access, reminders and lock screen calendar widgets stay.

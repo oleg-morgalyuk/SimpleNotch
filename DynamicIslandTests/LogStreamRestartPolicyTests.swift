@@ -81,3 +81,20 @@ final class FocusLogEventTests: XCTestCase {
         XCTAssertNil(FocusLogEvent.parse("semanticModeIdentifier: com.apple.focus.work"))
     }
 }
+
+final class BatteryHealthTests: XCTestCase {
+    private func json(_ capacity: String?) -> Data {
+        let health = capacity.map { "{\"sppower_battery_health_maximum_capacity\": \"\($0)\"}" } ?? "{}"
+        return Data("{\"SPPowerDataType\": [{\"_name\": \"x\"}, {\"sppower_battery_health_info\": \(health)}]}".utf8)
+    }
+
+    func testReadsTheMaximumCapacityShownInSettings() {
+        XCTAssertEqual(BatteryHealth.parse(json("96%")), 96)
+    }
+
+    func testIgnoresMissingOrNonsenseValues() {
+        XCTAssertNil(BatteryHealth.parse(json(nil)))
+        XCTAssertNil(BatteryHealth.parse(json("0%")))
+        XCTAssertNil(BatteryHealth.parse(Data("not json".utf8)))
+    }
+}

@@ -231,7 +231,7 @@ struct DynamicIslandHeader: View {
                             isInLowPowerMode: batteryModel.isInLowPowerMode,
                             isPluggedIn: batteryModel.isPluggedIn,
                             levelBattery: batteryModel.levelBattery,
-                            maxCapacity: batteryModel.maxCapacity,
+                            maxCapacity: batteryModel.healthPercent ?? 0,
                             timeToFullCharge: batteryModel.timeToFullCharge,
                             isForNotification: false
                         )

@@ -23,6 +23,9 @@ struct PrivacyLiveActivity: View {
     @EnvironmentObject var vm: DynamicIslandViewModel
     @ObservedObject var privacyManager = PrivacyIndicatorManager.shared
     @ObservedObject var recordingManager = ScreenRecordingManager.shared
+    @ObservedObject var focusManager = DoNotDisturbManager.shared
+    @Default(.enableDoNotDisturbDetection) private var enableFocusDetection
+    @Default(.showDoNotDisturbIndicator) private var showFocusIndicator
     @State private var isHovering: Bool = false
     @State private var gestureProgress: CGFloat = 0
     @State private var isExpanded: Bool = false
@@ -33,13 +36,38 @@ struct PrivacyLiveActivity: View {
         privacyManager.indicatorLayout.showsMicrophoneIndicator
     }
     
+    /// The Focus icon stays visible while the camera or microphone is in use.
+    private var showsFocus: Bool {
+        enableFocusDetection && showFocusIndicator && focusManager.isDoNotDisturbActive
+    }
+
+    private var leftItemCount: Int {
+        (showsFocus ? 1 : 0) + ((recordingManager.isRecording || bothIndicatorsActive) ? 1 : 0)
+    }
+
+    private var rightItemCount: Int {
+        bothIndicatorsActive && recordingManager.isRecording ? 2 : 1
+    }
+
+    /// Both wings share one width so the middle stays on the camera housing.
+    private var wingWidth: CGFloat {
+        guard isExpanded else { return 0 }
+        let one = max(0, vm.effectiveClosedNotchHeight - (isHovering ? 0 : 12) + gestureProgress / 2 + 20)
+        // Extra room on the left keeps the Focus icon off the camera housing.
+        return one + CGFloat(max(leftItemCount, rightItemCount) - 1) * 26 + (showsFocus ? 6 : 0)
+    }
+
     var body: some View {
         HStack(spacing: 0) {
             // Left side - Recording pulsator OR microphone (if both indicators active without recording)
             Color.clear
                 .background {
                     if isExpanded {
-                        HStack {
+                        HStack(spacing: 6) {
+                            if showsFocus {
+                                FocusGlyph(size: 16)
+                                    .frame(width: 24, height: 24)
+                            }
                             if recordingManager.isRecording {
                                 // Recording pulsator
                                 ZStack {
@@ -57,10 +85,11 @@ struct PrivacyLiveActivity: View {
                                 PrivacyIcon(type: .microphone)
                             }
                         }
+                        .padding(.leading, 2)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                     }
                 }
-                .frame(width: isExpanded && (recordingManager.isRecording || bothIndicatorsActive) ? max(0, vm.effectiveClosedNotchHeight - (isHovering ? 0 : 12) + gestureProgress / 2 + 20) : 0, height: vm.effectiveClosedNotchHeight - (isHovering ? 0 : 12))
+                .frame(width: wingWidth, height: vm.effectiveClosedNotchHeight - (isHovering ? 0 : 12))
             
             // Center - Black fill
             Rectangle()
@@ -96,7 +125,7 @@ struct PrivacyLiveActivity: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
                     }
                 }
-                .frame(width: isExpanded ? max(0, vm.effectiveClosedNotchHeight - (isHovering ? 0 : 12) + gestureProgress / 2 + 20) : 0, height: vm.effectiveClosedNotchHeight - (isHovering ? 0 : 12))
+                .frame(width: wingWidth, height: vm.effectiveClosedNotchHeight - (isHovering ? 0 : 12))
         }
         .frame(height: vm.effectiveClosedNotchHeight + (isHovering ? 8 : 0))
         .onAppear {

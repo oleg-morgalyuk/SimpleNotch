@@ -19,6 +19,25 @@
 import AppKit
 import SwiftUI
 
+/// The icon of the Focus that is on, drawn at a fixed size.
+struct FocusGlyph: View {
+    @ObservedObject private var manager = DoNotDisturbManager.shared
+    var size: CGFloat = 16
+
+    var body: some View {
+        let mode = FocusModeType.resolve(
+            identifier: manager.currentFocusModeIdentifier,
+            name: manager.currentFocusModeName
+        )
+        mode.resolvedActiveIcon(usePrivateSymbol: true)
+            .resizable()
+            .scaledToFit()
+            .frame(width: size, height: size)
+            .foregroundStyle(mode.accentColor)
+            .accessibilityLabel(Text(manager.currentFocusModeName))
+    }
+}
+
 /// Focus in the closed notch, as on iPhone. Right after a change it widens to
 /// show the icon, the name and On or Off. Otherwise it is just the icon.
 struct FocusActivity: View {
@@ -26,6 +45,11 @@ struct FocusActivity: View {
     @ObservedObject private var manager = DoNotDisturbManager.shared
 
     private static let iconSize: CGFloat = 16
+    /// Just the icon, set well away from the camera housing. Its corners curve
+    /// into the menu bar and the real notch can be a few points wider than the
+    /// size macOS reports, so the icon keeps a gap of 22 points.
+    private static let idleSideWidth: CGFloat = 48
+    private static let idleIconInset: CGFloat = 10
     private static let nameFont = NSFont.systemFont(ofSize: 13, weight: .semibold)
 
     private var alert: FocusAlert? { manager.focusAlert }
@@ -41,7 +65,7 @@ struct FocusActivity: View {
 
     /// Both sides are equally wide, so the middle stays on the camera housing.
     private var sideWidth: CGFloat {
-        guard let alert else { return max(height - 4, 28) }
+        guard let alert else { return Self.idleSideWidth }
         let nameWidth = (alert.name as NSString).size(withAttributes: [.font: Self.nameFont]).width
         return min(max(ceil(nameWidth) + Self.iconSize + 30, 84), 190)
     }
@@ -61,8 +85,8 @@ struct FocusActivity: View {
                         .lineLimit(1)
                 }
             }
-            .padding(.horizontal, alert == nil ? 0 : 8)
-            .frame(width: sideWidth, alignment: alert == nil ? .center : .leading)
+            .padding(.leading, alert == nil ? Self.idleIconInset : 8)
+            .frame(width: sideWidth, alignment: .leading)
 
             Color.black
                 .frame(width: vm.closedNotchSize.width)

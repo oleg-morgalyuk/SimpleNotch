@@ -45,6 +45,9 @@ class BatteryStatusViewModel: ObservableObject {
 
     @Published private(set) var levelBattery: Float = 0.0
     @Published private(set) var maxCapacity: Float = 0.0
+    /// What System Settings calls Maximum Capacity. `maxCapacity` is always 100.
+    @Published private(set) var healthPercent: Float?
+    private var lastHealthRead: Date = .distantPast
     @Published private(set) var isPluggedIn: Bool = false
     @Published private(set) var isCharging: Bool = false
     @Published private(set) var isInLowPowerMode: Bool = false
@@ -157,7 +160,19 @@ class BatteryStatusViewModel: ObservableObject {
             self.isInLowPowerMode = batteryInfo.isInLowPowerMode
             self.timeToFullCharge = batteryInfo.timeToFullCharge
             self.maxCapacity = batteryInfo.maxCapacity
+            self.refreshHealthIfNeeded()
             self.statusText = batteryInfo.isPluggedIn ? String(localized: "Plugged In") : String(localized: "Unplugged")
+        }
+    }
+
+    /// Wear changes over months, so once an hour is plenty.
+    private func refreshHealthIfNeeded() {
+        guard Date().timeIntervalSince(lastHealthRead) > 3600 else { return }
+        lastHealthRead = Date()
+        Task { @MainActor [weak self] in
+            if let percent = await BatteryHealth.maximumCapacityPercent() {
+                self?.healthPercent = Float(percent)
+            }
         }
     }
 

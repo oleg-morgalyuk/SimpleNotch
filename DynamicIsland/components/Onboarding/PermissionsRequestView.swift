@@ -76,6 +76,11 @@ struct OnboardingPermissionsView: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             refreshStatuses()
         }
+        // The system's permission sheet does not hand focus back to the app, so
+        // an answer given there would not show until something else did.
+        .onReceive(Timer.publish(every: 1, on: .main, in: .common).autoconnect()) { _ in
+            refreshStatuses()
+        }
     }
 
     private var calendarState: PermissionRow.State {

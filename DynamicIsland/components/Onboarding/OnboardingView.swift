@@ -181,7 +181,10 @@ struct OnboardingView: View {
     // MARK: - Permission Request Logic
 
     func requestCalendarPermission() async {
-        _ = await calendarService.requestAccess()
+        // One at a time: the answer for the calendar must not wait for the
+        // question about reminders.
+        _ = await calendarService.requestAccess(to: .event)
+        _ = await calendarService.requestAccess(to: .reminder)
     }
 }
 
