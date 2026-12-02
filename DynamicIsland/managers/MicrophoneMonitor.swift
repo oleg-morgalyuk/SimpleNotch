@@ -49,6 +49,7 @@ class MicrophoneMonitor: ObservableObject {
     private var defaultDeviceListener: AudioObjectPropertyListenerBlock?
     private var processListListener: AudioObjectPropertyListenerBlock?
     private var processListeners: [AudioObjectID: AudioObjectPropertyListenerBlock] = [:]
+    private var verificationTask: Task<Void, Never>?
     private var deactivationTask: Task<Void, Never>?
     private let ownPID = ProcessInfo.processInfo.processIdentifier
     
@@ -85,6 +86,8 @@ class MicrophoneMonitor: ObservableObject {
         
         deactivationTask?.cancel()
         deactivationTask = nil
+        verificationTask?.cancel()
+        verificationTask = nil
         if isMicActive {
             isMicActive = false
         }
@@ -116,6 +119,7 @@ class MicrophoneMonitor: ObservableObject {
                 }
                 activeApp = "Unknown App"
             }
+            startVerifyingWhileActive()
         } else if isMicActive {
             guard deactivationTask == nil else { return }
             deactivationTask = Task { @MainActor [weak self] in
@@ -123,6 +127,8 @@ class MicrophoneMonitor: ObservableObject {
                 guard !Task.isCancelled, let self else { return }
                 self.deactivationTask = nil
                 if !self.isInputRunning() {
+                    self.verificationTask?.cancel()
+                    self.verificationTask = nil
                     print("MicrophoneMonitor: ⚪ Microphone INACTIVE (debounced)")
                     withAnimation(.smooth) {
                         self.isMicActive = false
@@ -133,6 +139,20 @@ class MicrophoneMonitor: ObservableObject {
         }
     }
     
+    /// CoreAudio does not always report that a capture has ended, which left the
+    /// indicator lit with nothing recording. While it is lit, ask again; while it
+    /// is off, nothing runs.
+    private func startVerifyingWhileActive() {
+        guard verificationTask == nil else { return }
+        verificationTask = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(2))
+                guard !Task.isCancelled, let self, self.isMicActive else { return }
+                self.checkMicrophoneStatus()
+            }
+        }
+    }
+
     // MARK: - State
     
     /// Whether any other process is capturing audio input right now.

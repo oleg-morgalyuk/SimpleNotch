@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.1.1] - 2026-12-02
+
 ### Changed
 - **Fork:** Atoll 3.1.0 is now developed as Simple Notch, with its own app icon, bundle identifier and data folders. It starts with default settings and asks for permissions again.
 - **Requirements:** macOS 26 or later.
@@ -17,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Focus:** When a Focus changes, the notch shows its icon, name and On or Off for a moment, over music too. After that a small icon stays only while nothing else is showing. The label and brief toast settings are gone.
 
 ### Fixed
+- **Privacy:** The microphone indicator no longer stays lit after an app stops recording.
 - **First launch:** The welcome greeting finishes writing itself, rests, and dissolves before the notch closes, instead of being cut off.
 - **Battery:** Maximum Capacity matches System Settings instead of always showing 100%.
 - **Focus:** Focus changes are picked up without Full Disk Access.
