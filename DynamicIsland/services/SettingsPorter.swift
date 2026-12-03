@@ -48,7 +48,7 @@ enum SettingsPorter {
     private static let deniedKeys: Set<String> = [
         "ClipboardHistory", "ClipboardPinnedItems",
         "customTimerSoundPath", "customAppIcons", "selectedAppIconID",
-        "calendarSelectionState", "selectedCameraID", "localSendSelectedDeviceID",
+        "calendarSelectionState", "selectedCameraID",
         "extensionAuthorizationEntries", "extensionRateLimitRecords",
         "appleNotesLastSyncDate", "newAPIAccounts", "firstLaunch", "LastVersionRun", "releaseName",
     ]

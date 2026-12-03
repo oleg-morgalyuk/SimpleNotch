@@ -107,18 +107,8 @@ func enabledStandardTabCount() -> Int {
         count += 1
     }
 
-    // Shelf tab
-    if Defaults[.dynamicShelf] {
-        count += 1
-    }
-
     // Timer tab (only in .tab display mode)
     if Defaults[.enableTimerFeature] && Defaults[.timerDisplayMode] == .tab {
-        count += 1
-    }
-
-    // Stats tab
-    if Defaults[.enableStatsFeature] {
         count += 1
     }
 
@@ -172,9 +162,6 @@ private let minimalisticLyricsExtraHeight: CGFloat = 50
 let minimalisticTimerCountdownTopPadding: CGFloat = 12
 let minimalisticTimerCountdownContentHeight: CGFloat = 82
 let minimalisticTimerCountdownBlockHeight: CGFloat = minimalisticTimerCountdownTopPadding + minimalisticTimerCountdownContentHeight
-let statsSecondRowContentHeight: CGFloat = 120
-let statsGridSpacingHeight: CGFloat = 12
-let statsAdditionalRowHeight: CGFloat = statsSecondRowContentHeight + statsGridSpacingHeight
 /// Height the month calendar needs to show every week row at a readable size.
 /// 6 rows at ~27pt plus the title row, weekday row and the notch's own chrome.
 let calendarFullMonthNotchHeight: CGFloat = 340
@@ -227,38 +214,6 @@ func headerAdjustedNotchSize(
     guard isHomeTabActive, !isMinimalistic else { return baseSize }
     var adjustedSize = baseSize
     adjustedSize.height += max(0, closedNotchHeight - openNotchHeaderBaselineHeight)
-    return adjustedSize
-}
-
-func statsAdjustedNotchSize(
-    from baseSize: CGSize,
-    isStatsTabActive: Bool,
-    secondRowProgress: CGFloat
-) -> CGSize {
-    guard isStatsTabActive, Defaults[.enableStatsFeature] else {
-        return baseSize
-    }
-
-    let enabledGraphsCount = [
-        Defaults[.showCpuGraph],
-        Defaults[.showMemoryGraph],
-        Defaults[.showGpuGraph],
-        Defaults[.showNetworkGraph],
-        Defaults[.showDiskGraph]
-    ].filter { $0 }.count
-
-    guard enabledGraphsCount >= 4 else {
-        return baseSize
-    }
-
-    let clampedProgress = max(0, min(secondRowProgress, 1))
-    guard clampedProgress > 0 else {
-        return baseSize
-    }
-
-    var adjustedSize = baseSize
-    let extraHeight = (statsSecondRowContentHeight + statsGridSpacingHeight) * clampedProgress
-    adjustedSize.height += extraHeight
     return adjustedSize
 }
 

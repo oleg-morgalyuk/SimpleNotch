@@ -47,7 +47,6 @@ func notchTabContentSize(
     from baseSize: CGSize,
     view: NotchViews,
     isNotchOpen: Bool,
-    statsSecondRowProgress: CGFloat,
     closedNotchHeight: CGFloat = 0
 ) -> CGSize {
     var size = baseSize
@@ -62,19 +61,7 @@ func notchTabContentSize(
             presetCount: Defaults[.timerPresets].count,
             usesRuler: Defaults[.timerInputStyle] == .ruler
         )
-    case .extensionExperience:
-        if let preferred = extensionTabPreferredHeight(baseSize: baseSize) {
-            size.height = preferred
-        }
-    case .home:
-        if Defaults[.enableMinimalisticUI],
-           let preferred = extensionMinimalisticPreferredHeight(baseSize: baseSize) {
-            size.height = preferred
-        }
-    case .shelf, .stats, .llmUsage, .clipboard:
-        // The usage tab was given its own height once and had it taken back
-        // again upstream (5d4233f, "keep the usage tab at the normal tab
-        // height"); it takes the standard height like these do.
+    case .home, .clipboard:
         break
     }
 
@@ -90,18 +77,13 @@ func notchTabContentSize(
 
     // Both of these no-op unless their own tab is the active one, so applying
     // them to every tab is the same as the per-tab returns they replaced.
-    size = headerAdjustedNotchSize(
+    return headerAdjustedNotchSize(
         from: size,
         isHomeTabActive: view == .home && isNotchOpen,
         closedNotchHeight: closedNotchHeight,
         isMinimalistic: Defaults[.enableMinimalisticUI]
     )
 
-    return statsAdjustedNotchSize(
-        from: size,
-        isStatsTabActive: view == .stats,
-        secondRowProgress: statsSecondRowProgress
-    )
 }
 
 /// The timer tab's height, shared by ``notchTabContentSize`` and
@@ -170,72 +152,4 @@ enum TimerTabLayout {
             usesRuler: usesRuler
         )
     }
-}
-
-@MainActor
-func extensionTabPreferredHeight(baseSize: CGSize) -> CGFloat? {
-    guard let preferred = currentExtensionTabPayload()?.descriptor.tab?.preferredHeight else {
-        return nil
-    }
-    let minHeight = baseSize.height
-    let maxHeight = baseSize.height + statsAdditionalRowHeight
-    return min(max(preferred, minHeight), maxHeight)
-}
-
-@MainActor
-func extensionMinimalisticPreferredHeight(baseSize: CGSize) -> CGFloat? {
-    guard let configuration = ExtensionNotchExperienceManager.shared.minimalisticReplacementPayload()?.descriptor.minimalistic else {
-        return nil
-    }
-
-    let minHeight = baseSize.height
-    let maxHeight = baseSize.height + statsAdditionalRowHeight
-
-    var contentHeight: CGFloat = 0
-    var blockCount = 0
-
-    if configuration.headline != nil {
-        contentHeight += 24
-        blockCount += 1
-    }
-
-    if configuration.subtitle != nil {
-        contentHeight += 20
-        blockCount += 1
-    }
-
-    if !configuration.sections.isEmpty {
-        let sectionEstimate: CGFloat = 98
-        contentHeight += CGFloat(configuration.sections.count) * sectionEstimate
-        blockCount += configuration.sections.count
-    }
-
-    if let webDescriptor = configuration.webContent {
-        contentHeight += webDescriptor.preferredHeight
-        blockCount += 1
-    }
-
-    guard blockCount > 0 else { return nil }
-
-    let spacingAllowance = CGFloat(max(blockCount - 1, 0)) * 16
-    let topPadding: CGFloat = 10
-    let bottomPadding: CGFloat = configuration.webContent == nil ? 10 : 0
-    let estimatedHeight = contentHeight + spacingAllowance + topPadding + bottomPadding
-
-    let clampedHeight = min(max(estimatedHeight, minHeight), maxHeight)
-    return clampedHeight > minHeight ? clampedHeight : nil
-}
-
-@MainActor
-func currentExtensionTabPayload() -> ExtensionNotchExperiencePayload? {
-    guard Defaults[.enableThirdPartyExtensions],
-          Defaults[.enableExtensionNotchExperiences],
-          Defaults[.enableExtensionNotchTabs] else {
-        return nil
-    }
-    if let selectedID = DynamicIslandViewCoordinator.shared.selectedExtensionExperienceID,
-       let payload = ExtensionNotchExperienceManager.shared.payload(experienceID: selectedID) {
-        return payload
-    }
-    return ExtensionNotchExperienceManager.shared.highestPriorityTabPayload()
 }

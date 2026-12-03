@@ -43,7 +43,7 @@ struct WelcomeView: View {
                     systemName: "waveform",
                     tint: .orange,
                     title: "Live Activities",
-                    detail: "Timers, downloads, Focus, and charging, right in the notch."
+                    detail: "Timers, Focus, and charging, right in the notch."
                 )
                 WelcomeFeatureRow(
                     systemName: "music.note",
@@ -60,8 +60,8 @@ struct WelcomeView: View {
                 WelcomeFeatureRow(
                     systemName: "tray.full.fill",
                     tint: .teal,
-                    title: "Shelf & Clipboard",
-                    detail: "Drop files on the notch and get back anything you copied."
+                    title: "Clipboard",
+                    detail: "Get back anything you copied."
                 )
             }
             .frame(maxWidth: 420, alignment: .leading)

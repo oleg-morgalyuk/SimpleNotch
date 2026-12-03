@@ -176,119 +176,6 @@ enum TabBarPosition: String, CaseIterable, Codable, Defaults.Serializable {
     }
 }
 
-// MARK: - Extension Authorization Models
-
-enum ExtensionPermissionScope: String, CaseIterable, Codable, Defaults.Serializable {
-    case liveActivities
-    case lockScreenWidgets
-    case notchExperiences
-    case fileSharing
-
-    var displayName: String {
-        switch self {
-        case .liveActivities: return String(localized: "Live Activities")
-        case .lockScreenWidgets: return String(localized: "Lock Screen Widgets")
-        case .notchExperiences: return String(localized: "Notch Experiences")
-        case .fileSharing: return String(localized: "File Sharing")
-        }
-    }
-}
-
-enum ExtensionAuthorizationStatus: String, CaseIterable, Codable, Defaults.Serializable {
-    case pending
-    case authorized
-    case denied
-    case revoked
-
-    var isActive: Bool {
-        switch self {
-        case .authorized: return true
-        case .pending, .denied, .revoked: return false
-        }
-    }
-}
-
-struct ExtensionAuthorizationEntry: Codable, Defaults.Serializable, Identifiable, Hashable {
-    let bundleIdentifier: String
-    var appName: String
-    var status: ExtensionAuthorizationStatus
-    var allowedScopes: Set<ExtensionPermissionScope>
-    var requestedAt: Date
-    var grantedAt: Date?
-    var lastActivityAt: Date?
-    var lastDeniedReason: String?
-    var notes: String?
-
-    var id: String { bundleIdentifier }
-
-    init(
-        bundleIdentifier: String,
-        appName: String,
-        status: ExtensionAuthorizationStatus,
-        allowedScopes: Set<ExtensionPermissionScope> = Set(ExtensionPermissionScope.allCases),
-        requestedAt: Date = .now,
-        grantedAt: Date? = nil,
-        lastActivityAt: Date? = nil,
-        lastDeniedReason: String? = nil,
-        notes: String? = nil
-    ) {
-        self.bundleIdentifier = bundleIdentifier
-        self.appName = appName
-        self.status = status
-        self.allowedScopes = allowedScopes
-        self.requestedAt = requestedAt
-        self.grantedAt = grantedAt
-        self.lastActivityAt = lastActivityAt
-        self.lastDeniedReason = lastDeniedReason
-        self.notes = notes
-    }
-
-    var isAuthorized: Bool { status.isActive }
-}
-
-struct ExtensionRateLimitRecord: Codable, Defaults.Serializable, Hashable, Identifiable {
-    let bundleIdentifier: String
-    var activityTimestamps: [Date]
-    var widgetTimestamps: [Date]
-    var notchExperienceTimestamps: [Date]
-
-    var id: String { bundleIdentifier }
-
-    init(
-        bundleIdentifier: String,
-        activityTimestamps: [Date] = [],
-        widgetTimestamps: [Date] = [],
-        notchExperienceTimestamps: [Date] = []
-    ) {
-        self.bundleIdentifier = bundleIdentifier
-        self.activityTimestamps = activityTimestamps
-        self.widgetTimestamps = widgetTimestamps
-        self.notchExperienceTimestamps = notchExperienceTimestamps
-    }
-
-    private enum CodingKeys: String, CodingKey {
-        case bundleIdentifier
-        case activityTimestamps
-        case widgetTimestamps
-        case notchExperienceTimestamps
-    }
-
-    init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        bundleIdentifier = try container.decode(String.self, forKey: .bundleIdentifier)
-        activityTimestamps = try container.decodeIfPresent([Date].self, forKey: .activityTimestamps) ?? []
-        widgetTimestamps = try container.decodeIfPresent([Date].self, forKey: .widgetTimestamps) ?? []
-        notchExperienceTimestamps = try container.decodeIfPresent([Date].self, forKey: .notchExperienceTimestamps) ?? []
-    }
-
-    func encode(to encoder: Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(bundleIdentifier, forKey: .bundleIdentifier)
-        try container.encode(activityTimestamps, forKey: .activityTimestamps)
-        try container.encode(widgetTimestamps, forKey: .widgetTimestamps)
-        try container.encode(notchExperienceTimestamps, forKey: .notchExperienceTimestamps)
-    }
-}
 
 enum CalendarSelectionState: Codable, Defaults.Serializable {
     case all
@@ -1050,12 +937,6 @@ extension Defaults.Keys {
     static let lockScreenBatteryShowsChargingPercentage = Key<Bool>("lockScreenWeatherShowsChargingPercentage", default: true)
     static let lockScreenBatteryShowsBluetooth = Key<Bool>("lockScreenWeatherShowsBluetooth", default: true)
     
-        // MARK: Downloads
-    static let enableDownloadListener = Key<Bool>("enableDownloadListener", default: true)
-    static let enableSafariDownloads = Key<Bool>("enableSafariDownloads", default: true)
-    static let selectedDownloadIndicatorStyle = Key<DownloadIndicatorStyle>("selectedDownloadIndicatorStyle", default: DownloadIndicatorStyle.progress)
-    static let showDownloadSpeed = Key<Bool>("showDownloadSpeed", default: false)
-    static let selectedDownloadIconStyle = Key<DownloadIconStyle>("selectedDownloadIconStyle", default: DownloadIconStyle.onlyAppIcon)
     
         // MARK: HUD
     static let inlineHUD = Key<Bool>("inlineHUD", default: true)
@@ -1066,27 +947,6 @@ extension Defaults.Keys {
     static let systemEventIndicatorUseAccent = Key<Bool>("systemEventIndicatorUseAccent", default: false)
     static let showProgressPercentages = Key<Bool>("showProgressPercentages", default: true)
     
-        // MARK: Shelf
-    static let dynamicShelf = Key<Bool>("dynamicShelf", default: true)
-    static let openShelfByDefault = Key<Bool>("openShelfByDefault", default: true)
-        static let quickShareProvider = Key<String>("quickShareProvider", default: "AirDrop")
-        static let localSendSelectedDeviceID = Key<String>("localSendSelectedDeviceID", default: "")
-        static let localSendDevicePickerGlassMode = Key<LockScreenGlassCustomizationMode>("localSendDevicePickerGlassMode", default: .standard)
-        static let localSendDevicePickerLiquidGlassVariant = Key<LiquidGlassVariant>("localSendDevicePickerLiquidGlassVariant", default: .v11)
-        static let copyOnDrag = Key<Bool>("copyOnDrag", default: false)
-        // Off by default: offering `.move` to another app lets Finder move the
-        // original out from under the user when the destination is on the same
-        // volume, which reads as data loss.
-        static let allowMoveOnDrag = Key<Bool>("allowMoveOnDrag", default: false)
-        static let autoRemoveShelfItems = Key<Bool>("autoRemoveShelfItems", default: false)
-        static let expandedDragDetection = Key<Bool>("expandedDragDetection", default: true)
-    
-        // MARK: Shelf Conversion
-    static let enableShelfConversion = Key<Bool>("enableShelfConversion", default: true)
-    /// When true the converted file takes the original's place on the Shelf; the
-    /// file on disk is never touched either way.
-    static let shelfConversionReplacesOriginalItem = Key<Bool>("shelfConversionReplacesOriginalItem", default: true)
-
     // MARK: Calendar
     static let calendarSelectionState = Key<CalendarSelectionState>("calendarSelectionState", default: .all)
         static let showFullEventTitles = Key<Bool>("showFullEventTitles", default: false)
@@ -1139,31 +999,6 @@ extension Defaults.Keys {
     static let useBluetoothHUD3DIcon = Key<Bool>("useBluetoothHUD3DIcon", default: true)
     static let showAirPodsListeningModeChanges = Key<Bool>("showAirPodsListeningModeChanges", default: true)
     
-    // MARK: Stats Feature
-    static let enableStatsFeature = Key<Bool>("enableStatsFeature", default: false)
-    static let enableLLMUsageFeature = Key<Bool>("enableLLMUsageFeature", default: false)
-    static let enableUsageRemainingDisplay = Key<Bool>("enableUsageRemainingDisplay", default: false)
-    static let enableClaudeProvider = Key<Bool>("enableClaudeProvider", default: true)
-    static let enableCodexProvider = Key<Bool>("enableCodexProvider", default: true)
-    static let enableCopilotProvider = Key<Bool>("enableCopilotProvider", default: false)
-    static let copilotHost = Key<String>("copilotHost", default: "github.com")
-    static let enableCursorProvider = Key<Bool>("enableCursorProvider", default: true)
-    static let enableAntigravityProvider = Key<Bool>("enableAntigravityProvider", default: true)
-    static let enableNewAPIProvider = Key<Bool>("enableNewAPIProvider", default: false)
-    static let enableOpenRouterProvider = Key<Bool>("enableOpenRouterProvider", default: false)
-    static let enableDeepSeekProvider = Key<Bool>("enableDeepSeekProvider", default: false)
-    static let openRouterUsageAnalytics = Key<Bool>("openRouterUsageAnalytics", default: false)
-    static let newAPIAccounts = Key<[NewAPIAccount]>("newAPIAccounts", default: [])
-    static let autoStartStatsMonitoring = Key<Bool>("autoStartStatsMonitoring", default: true)
-    static let statsStopWhenNotchCloses = Key<Bool>("statsStopWhenNotchCloses", default: true)
-    static let statsUpdateInterval = Key<Double>("statsUpdateInterval", default: 1.0)
-    static let showCpuGraph = Key<Bool>("showCpuGraph", default: true)
-    static let showMemoryGraph = Key<Bool>("showMemoryGraph", default: true)
-    static let showGpuGraph = Key<Bool>("showGpuGraph", default: true)
-    static let showNetworkGraph = Key<Bool>("showNetworkGraph", default: false)
-    static let showDiskGraph = Key<Bool>("showDiskGraph", default: false)
-    static let cpuTemperatureUnit = Key<LockScreenWeatherTemperatureUnit>("cpuTemperatureUnit", default: .matchingSystemPreference)
-    
     // MARK: Tab Bar
     static let tabBarPosition = Key<TabBarPosition>("tabBarPosition", default: .top)
     static let tabSwitchOnHover = Key<Bool>("tabSwitchOnHover", default: false)
@@ -1206,22 +1041,6 @@ extension Defaults.Keys {
     /// elsewhere. Off keeps the panel where it was last placed.
     static let clipboardPanelOpensAtPointer = Key<Bool>("clipboardPanelOpensAtPointer", default: false)
     static let clipboardProvider = Key<ClipboardProvider>("clipboardProvider", default: .builtIn)
-    
-    // MARK: Third-Party Extensions
-    static let enableThirdPartyExtensions = Key<Bool>("enableThirdPartyExtensions", default: true)
-    static let enableExtensionLiveActivities = Key<Bool>("enableExtensionLiveActivities", default: true)
-    static let enableExtensionLockScreenWidgets = Key<Bool>("enableExtensionLockScreenWidgets", default: true)
-    static let enableExtensionNotchExperiences = Key<Bool>("enableExtensionNotchExperiences", default: true)
-    static let enableExtensionNotchTabs = Key<Bool>("enableExtensionNotchTabs", default: true)
-    static let enableExtensionNotchMinimalisticOverrides = Key<Bool>("enableExtensionNotchMinimalisticOverrides", default: true)
-    static let enableExtensionNotchInteractiveWebViews = Key<Bool>("enableExtensionNotchInteractiveWebViews", default: true)
-    static let extensionAuthorizationEntries = Key<[ExtensionAuthorizationEntry]>("extensionAuthorizationEntries", default: [])
-    static let extensionRateLimitRecords = Key<[ExtensionRateLimitRecord]>("extensionRateLimitRecords", default: [])
-    static let extensionDiagnosticsLoggingEnabled = Key<Bool>("extensionDiagnosticsLoggingEnabled", default: true)
-    static let extensionLiveActivityCapacity = Key<Int>("extensionLiveActivityCapacity", default: 4)
-    static let extensionLockScreenWidgetCapacity = Key<Int>("extensionLockScreenWidgetCapacity", default: 4)
-    static let extensionNotchExperienceCapacity = Key<Int>("extensionNotchExperienceCapacity", default: 2)
-    static let enableExtensionFileSharing = Key<Bool>("enableExtensionFileSharing", default: true)
     
     // MARK: Keyboard Shortcuts
     static let enableShortcuts = Key<Bool>("enableShortcuts", default: true)

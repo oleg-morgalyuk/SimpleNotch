@@ -24,8 +24,6 @@ private enum SettingsTabGroup: String, CaseIterable, Identifiable {
     case system
     case productivity
     case utilities
-    case developer
-    case integrations
     case info
 
     var id: String { rawValue }
@@ -38,8 +36,6 @@ private enum SettingsTabGroup: String, CaseIterable, Identifiable {
         case .system:           return String(localized: "System")
         case .productivity:     return String(localized: "Productivity")
         case .utilities:        return String(localized: "Utilities")
-        case .developer:        return String(localized: "Developer")
-        case .integrations:     return String(localized: "Integrations")
         case .info:             return nil
         }
     }
@@ -52,15 +48,11 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
     case lockScreen
     case media
     case devices
-    case extensions
     case timer
     case calendar
     case hudAndOSD
     case battery
-    case stats
     case clipboard
-    case downloads
-    case shelf
     case shortcuts
     case about
 
@@ -73,9 +65,7 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
         case .media, .liveActivities, .lockScreen, .devices:                 return .mediaAndDisplay
         case .hudAndOSD, .battery, .shortcuts:                               return .system
         case .timer, .calendar:                                              return .productivity
-        case .clipboard, .shelf, .downloads:                                 return .utilities
-        case .stats:                                                         return .developer
-        case .extensions:                                                    return .integrations
+        case .clipboard:                                                     return .utilities
         case .about:                                                         return .info
         }
     }
@@ -88,15 +78,11 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
         case .lockScreen: return String(localized: "Lock Screen")
         case .media: return String(localized: "Media")
         case .devices: return String(localized: "Devices")
-        case .extensions: return String(localized: "Extensions")
         case .timer: return String(localized: "Timer")
         case .calendar: return String(localized: "Calendar")
         case .hudAndOSD: return String(localized: "Controls")
         case .battery: return String(localized: "Battery")
-        case .stats: return String(localized: "Stats")
         case .clipboard: return String(localized: "Clipboard")
-        case .downloads: return String(localized: "Downloads")
-        case .shelf: return String(localized: "Shelf")
         case .shortcuts: return String(localized: "Shortcuts")
         case .about: return String(localized: "About")
         }
@@ -110,15 +96,11 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
         case .lockScreen: return "lock.laptopcomputer"
         case .media: return "play.laptopcomputer"
         case .devices: return "headphones"
-        case .extensions: return "puzzlepiece.extension"
         case .timer: return "timer"
         case .calendar: return "calendar"
         case .hudAndOSD: return "dial.medium.fill"
         case .battery: return "battery.100.bolt"
-        case .stats: return "chart.xyaxis.line"
         case .clipboard: return "clipboard"
-        case .downloads: return "square.and.arrow.down"
-        case .shelf: return "books.vertical"
         case .shortcuts: return "keyboard"
         case .about: return "info.circle"
         }
@@ -134,23 +116,14 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
         case .lockScreen: return .indigo
         case .media: return .pink
         case .devices: return .blue
-        case .extensions: return .indigo
         case .timer: return .orange
         case .calendar: return .red
         case .hudAndOSD: return .cyan
         case .battery: return .green
-        case .stats: return .green
         case .clipboard: return .teal
-        case .downloads: return .blue
-        case .shelf: return .brown
         case .shortcuts: return .gray
         case .about: return .gray
         }
-    }
-
-    /// Experimental panes, marked with the same Beta badge used inside the panes.
-    var isBeta: Bool {
-        self == .downloads || self == .extensions
     }
 
     func highlightID(for title: String) -> String {
@@ -358,13 +331,6 @@ private enum SettingsSearchIndex {
         SettingsSearchEntry(tab: .calendar, title: "Auto-scroll to next event", keywords: ["calendar", "scroll"], highlightID: SettingsTab.calendar.highlightID(for: "Auto-scroll to next event")),
 
         // Shelf
-        SettingsSearchEntry(tab: .shelf, title: "Enable shelf", keywords: ["shelf", "dock"], highlightID: SettingsTab.shelf.highlightID(for: "Enable shelf")),
-        SettingsSearchEntry(tab: .shelf, title: "Open shelf tab by default if items added", keywords: ["auto open", "shelf tab"], highlightID: SettingsTab.shelf.highlightID(for: "Open shelf tab by default if items added")),
-        SettingsSearchEntry(tab: .shelf, title: "Expanded drag detection area", keywords: ["shelf", "drag"], highlightID: SettingsTab.shelf.highlightID(for: "Expanded drag detection area")),
-        SettingsSearchEntry(tab: .shelf, title: "Copy items on drag", keywords: ["shelf", "drag", "copy"], highlightID: SettingsTab.shelf.highlightID(for: "Copy items on drag")),
-        SettingsSearchEntry(tab: .shelf, title: "Remove from shelf after dragging", keywords: ["shelf", "drag", "remove"], highlightID: SettingsTab.shelf.highlightID(for: "Remove from shelf after dragging")),
-        SettingsSearchEntry(tab: .shelf, title: "Quick Share Service", keywords: ["shelf", "share", "airdrop", "localsend"], highlightID: SettingsTab.shelf.highlightID(for: "Quick Share Service")),
-        SettingsSearchEntry(tab: .shelf, title: "LocalSend Device Picker Style", keywords: ["localsend", "glass", "picker", "material"], highlightID: SettingsTab.shelf.highlightID(for: "Device Picker Style")),
 
         // Appearance
         SettingsSearchEntry(tab: .appearance, title: "Main screen style", keywords: ["dynamic island", "pill", "non-notch", "display style", "notch style"], highlightID: SettingsTab.appearance.highlightID(for: "Main screen style")),
@@ -420,12 +386,6 @@ private enum SettingsSearchIndex {
         SettingsSearchEntry(tab: .lockScreen, title: "Reminder vertical offset", keywords: ["reminder", "offset", "position"], highlightID: SettingsTab.lockScreen.highlightID(for: "Reminder vertical offset"), lockScreenSection: .widgets),
 
         // Extensions
-        SettingsSearchEntry(tab: .extensions, title: "Enable third-party extensions", keywords: ["extensions", "authorization", "third party"], highlightID: SettingsTab.extensions.highlightID(for: "Enable third-party extensions")),
-        SettingsSearchEntry(tab: .extensions, title: "Allow extension live activities", keywords: ["extensions", "live activities", "permissions"], highlightID: SettingsTab.extensions.highlightID(for: "Allow extension live activities")),
-        SettingsSearchEntry(tab: .extensions, title: "Allow extension lock screen widgets", keywords: ["extensions", "lock screen", "widgets"], highlightID: SettingsTab.extensions.highlightID(for: "Allow extension lock screen widgets")),
-        SettingsSearchEntry(tab: .extensions, title: "Enable extension diagnostics logging", keywords: ["extensions", "diagnostics", "logging"], highlightID: SettingsTab.extensions.highlightID(for: "Enable extension diagnostics logging")),
-        SettingsSearchEntry(tab: .extensions, title: "Manage app permissions", keywords: ["extensions", "permissions", "apps"], highlightID: SettingsTab.extensions.highlightID(for: "App permissions list")),
-        SettingsSearchEntry(tab: .extensions, title: "Browse the Marketplace", keywords: ["marketplace", "extensions", "install", "download", "store", "getatoll"], highlightID: SettingsTab.extensions.highlightID(for: "Browse the Marketplace")),
 
         // Shortcuts
         SettingsSearchEntry(tab: .shortcuts, title: "Enable global keyboard shortcuts", keywords: ["keyboard", "shortcut"], highlightID: SettingsTab.shortcuts.highlightID(for: "Enable global keyboard shortcuts")),
@@ -445,28 +405,6 @@ private enum SettingsSearchIndex {
         SettingsSearchEntry(tab: .timer, title: "Accent colour", keywords: ["accent", "timer"], highlightID: SettingsTab.timer.highlightID(for: "Accent colour")),
 
         // Stats
-        SettingsSearchEntry(tab: .stats, title: "Enable system stats monitoring", keywords: ["stats", "monitoring"], highlightID: SettingsTab.stats.highlightID(for: "Enable system stats monitoring")),
-        SettingsSearchEntry(tab: .stats, title: "Enable LLM Usage Monitor", keywords: ["llm", "usage", "ai", "monitor"], highlightID: SettingsTab.stats.highlightID(for: "Enable LLM Usage Monitor")),
-        SettingsSearchEntry(tab: .stats, title: "Show remaining quota instead of usage", keywords: ["llm", "usage", "ai", "quota", "remaining", "left"], highlightID: SettingsTab.stats.highlightID(for: "Show remaining quota instead of usage")),
-        SettingsSearchEntry(tab: .stats, title: "Claude Provider", keywords: ["llm", "claude", "provider", "toggle"], highlightID: SettingsTab.stats.highlightID(for: "Claude Provider")),
-        SettingsSearchEntry(tab: .stats, title: "Codex Provider", keywords: ["llm", "codex", "provider", "toggle"], highlightID: SettingsTab.stats.highlightID(for: "Codex Provider")),
-        SettingsSearchEntry(tab: .stats, title: "Copilot Provider", keywords: ["llm", "github", "copilot", "quota"], highlightID: SettingsTab.stats.highlightID(for: "Copilot Provider")),
-        SettingsSearchEntry(tab: .stats, title: "Cursor Provider", keywords: ["llm", "cursor", "provider", "toggle"], highlightID: SettingsTab.stats.highlightID(for: "Cursor Provider")),
-        SettingsSearchEntry(tab: .stats, title: "Antigravity Provider", keywords: ["llm", "antigravity", "provider", "toggle"], highlightID: SettingsTab.stats.highlightID(for: "Antigravity Provider")),
-        SettingsSearchEntry(tab: .stats, title: "New API Provider", keywords: ["llm", "new api", "newapi", "provider", "toggle"], highlightID: SettingsTab.stats.highlightID(for: "New API Provider")),
-        SettingsSearchEntry(tab: .stats, title: "OpenRouter Provider", keywords: ["llm", "openrouter", "provider", "toggle"], highlightID: SettingsTab.stats.highlightID(for: "OpenRouter Provider")),
-        SettingsSearchEntry(tab: .stats, title: "OpenRouter API Key", keywords: ["llm", "openrouter", "api", "key", "token"], highlightID: SettingsTab.stats.highlightID(for: "OpenRouter API Key")),
-        SettingsSearchEntry(tab: .stats, title: "OpenRouter Per-model Analytics", keywords: ["llm", "openrouter", "management", "key", "analytics"], highlightID: SettingsTab.stats.highlightID(for: "OpenRouter Per-model Analytics")),
-        SettingsSearchEntry(tab: .stats, title: "DeepSeek Provider", keywords: ["llm", "deepseek", "provider", "balance", "toggle"], highlightID: SettingsTab.stats.highlightID(for: "DeepSeek Provider")),
-        SettingsSearchEntry(tab: .stats, title: "DeepSeek API Key", keywords: ["llm", "deepseek", "api", "key", "token"], highlightID: SettingsTab.stats.highlightID(for: "DeepSeek API Key")),
-        SettingsSearchEntry(tab: .stats, title: "New API Accounts", keywords: ["llm", "new api", "newapi", "accounts", "key", "token"], highlightID: SettingsTab.stats.highlightID(for: "New API Accounts")),
-        SettingsSearchEntry(tab: .stats, title: "Stop monitoring after closing the notch", keywords: ["stats", "auto stop"], highlightID: SettingsTab.stats.highlightID(for: "Stop monitoring after closing the notch")),
-        SettingsSearchEntry(tab: .stats, title: "CPU Usage", keywords: ["cpu", "graph"], highlightID: SettingsTab.stats.highlightID(for: "CPU Usage")),
-        SettingsSearchEntry(tab: .stats, title: "Temperature unit", keywords: ["cpu", "temperature", "celsius", "fahrenheit"], highlightID: SettingsTab.stats.highlightID(for: "Temperature unit")),
-        SettingsSearchEntry(tab: .stats, title: "Memory Usage", keywords: ["memory", "ram"], highlightID: SettingsTab.stats.highlightID(for: "Memory Usage")),
-        SettingsSearchEntry(tab: .stats, title: "GPU Usage", keywords: ["gpu", "graphics"], highlightID: SettingsTab.stats.highlightID(for: "GPU Usage")),
-        SettingsSearchEntry(tab: .stats, title: "Network Activity", keywords: ["network", "graph"], highlightID: SettingsTab.stats.highlightID(for: "Network Activity")),
-        SettingsSearchEntry(tab: .stats, title: "Disk I/O", keywords: ["disk", "io"], highlightID: SettingsTab.stats.highlightID(for: "Disk I/O")),
 
         // Clipboard
         SettingsSearchEntry(tab: .clipboard, title: "Enable Clipboard Manager", keywords: ["clipboard", "manager"], highlightID: SettingsTab.clipboard.highlightID(for: "Enable Clipboard Manager")),
@@ -719,10 +657,6 @@ struct SettingsView: View {
         HStack(spacing: 8) {
             SettingsTabIcon(tab: tab)
             Text(LocalizedStringKey(tab.title))
-            if tab.isBeta {
-                Spacer(minLength: 4)
-                customBadge(text: "Beta")
-            }
         }
         .padding(.vertical, 2)
     }
@@ -748,12 +682,8 @@ struct SettingsView: View {
             .timer,
             // Utilities (experimental panes last)
             .clipboard,
-            .shelf,
-            .downloads,
             // Developer
-            .stats,
             // Integrations
-            .extensions,
             // Info
             .about
         ]
@@ -790,11 +720,10 @@ struct SettingsView: View {
     }
 
     private var searchSuggestions: [SettingsSearchEntry] {
-        Array(searchEntries(matching: searchText).filter { $0.tab != .downloads }.prefix(8))
+        Array(searchEntries(matching: searchText).prefix(8))
     }
 
     private func handleSearchSuggestionSelection(_ suggestion: SettingsSearchEntry) {
-        guard suggestion.tab != .downloads else { return }
         highlightCoordinator.focus(on: suggestion)
         selectedTab = suggestion.tab
     }
@@ -937,7 +866,7 @@ struct SettingsView: View {
 
     private func isTabVisible(_ tab: SettingsTab) -> Bool {
         switch tab {
-        case .timer, .stats, .clipboard, .shelf:
+        case .timer, .clipboard:
             return !enableMinimalisticUI
         default:
             return true
@@ -971,10 +900,6 @@ struct SettingsView: View {
             SettingsForm(tab: .devices) {
                 DevicesSettingsView()
             }
-        case .extensions:
-            SettingsForm(tab: .extensions) {
-                ExtensionsSettingsView()
-            }
         case .timer:
             SettingsForm(tab: .timer) {
                 TimerSettings()
@@ -991,21 +916,9 @@ struct SettingsView: View {
             SettingsForm(tab: .battery) {
                 Charge()
             }
-        case .stats:
-            SettingsForm(tab: .stats) {
-                StatsSettings()
-            }
         case .clipboard:
             SettingsForm(tab: .clipboard) {
                 ClipboardSettings()
-            }
-        case .downloads:
-            SettingsForm(tab: .downloads) {
-                Downloads()
-            }
-        case .shelf:
-            SettingsForm(tab: .shelf) {
-                Shelf()
             }
         case .shortcuts:
             SettingsForm(tab: .shortcuts) {
@@ -1312,10 +1225,7 @@ struct GeneralSettings: View {
         case .automatic: return String(localized: "Automatic")
         case .lastUsed: return String(localized: "Remember last tab")
         case .home: return String(localized: "Home")
-        case .shelf: return String(localized: "Shelf")
         case .timer: return String(localized: "Timer")
-        case .stats: return String(localized: "Stats")
-        case .llmUsage: return String(localized: "Usage")
         }
     }
 
@@ -1706,141 +1616,6 @@ struct Charge: View {
             }
         }
         .navigationTitle("Battery")
-    }
-}
-
-struct Downloads: View {
-    @Default(.selectedDownloadIndicatorStyle) var selectedDownloadIndicatorStyle
-    @Default(.selectedDownloadIconStyle) var selectedDownloadIconStyle
-    @Default(.enableDownloadListener) var enableDownloadListener
-
-    private func highlightID(_ title: String) -> String {
-        SettingsTab.downloads.highlightID(for: title)
-    }
-
-    var body: some View {
-        SwiftUI.Form {
-            Section {
-                Defaults.Toggle(key: .enableDownloadListener) {
-                    Text("Enable download detection")
-                }
-                .settingsHighlight(id: highlightID("Enable download detection"))
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("Download indicator style")
-                        .font(.system(size: 13, weight: .semibold))
-                        // .white is invisible against a light Settings window;
-                        // the label follows the appearance like every other one.
-                        .foregroundStyle(enableDownloadListener ? Color.primary : Color.secondary)
-
-                    HStack(spacing: 16) {
-                        DownloadStyleButton(
-                            style: .progress,
-                            isSelected: selectedDownloadIndicatorStyle == .progress,
-                            disabled: !enableDownloadListener
-                        ) {
-                            selectedDownloadIndicatorStyle = .progress
-                        }
-
-                        DownloadStyleButton(
-                            style: .circle,
-                            isSelected: selectedDownloadIndicatorStyle == .circle,
-                            disabled: !enableDownloadListener
-                        ) {
-                            selectedDownloadIndicatorStyle = .circle
-                        }
-                    }
-
-                    Text("A bar that fills as the download runs, or a ring around the notch's corner.")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                }
-                .settingsHighlight(id: highlightID("Download indicator style"))
-
-                VStack(alignment: .leading, spacing: 6) {
-                    Defaults.Toggle(key: .showDownloadSpeed) {
-                        Text("Show download speed")
-                    }
-                    .disabled(!enableDownloadListener)
-
-                    Text("Adds the current rate beside the indicator, measured from how fast the files in your Downloads folder are growing.")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                }
-                .settingsHighlight(id: highlightID("Show download speed"))
-            } header: {
-                Text("Download detection")
-            } footer: {
-                Text("Shows a live activity in the Dynamic Island while a file is downloading. Works with Safari, Firefox, and Chrome and the browsers built on it — Edge, Brave, Arc, Vivaldi and Opera. Only your Downloads folder is watched, so a file saved anywhere else will not appear.")
-            }
-        }
-        .navigationTitle("Downloads")
-    }
-
-    struct DownloadStyleButton: View {
-        let style: DownloadIndicatorStyle
-        let isSelected: Bool
-        let disabled: Bool
-        let action: () -> Void
-
-        @State private var isHovering = false
-
-        var body: some View {
-            VStack(spacing: 8) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 12)
-                        .fill(backgroundColor)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 12)
-                                .strokeBorder(borderColor, lineWidth: isSelected ? 2 : 1)
-                        )
-
-                    if style == .progress {
-                        ProgressView()
-                            .progressViewStyle(.linear)
-                            .tint(.accentColor)
-                            .frame(width: 40)
-                    } else {
-                        SpinningCircleDownloadView()
-                    }
-                }
-                .frame(width: 80, height: 60)
-                .onHover { hovering in
-                    if !disabled {
-                        withAnimation(.easeInOut(duration: 0.2)) {
-                            isHovering = hovering
-                        }
-                    }
-                }
-
-                Text(style.localizedName)
-                    .font(.caption)
-                    .fontWeight(.medium)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.center)
-                    .frame(width: 100)
-                    .foregroundStyle(disabled ? .secondary : .primary)
-            }
-            .contentShape(Rectangle())
-            .onTapGesture {
-                if !disabled {
-                    action()
-                }
-            }
-            .opacity(disabled ? 0.5 : 1.0)
-        }
-
-        private var backgroundColor: Color {
-            if disabled { return Color(nsColor: .controlBackgroundColor) }
-            if isSelected { return Color.accentColor.opacity(0.1) }
-            if isHovering { return Color.primary.opacity(0.05) }
-            return Color(nsColor: .controlBackgroundColor)
-        }
-
-        private var borderColor: Color {
-            if isSelected { return Color.accentColor }
-            if isHovering { return Color.primary.opacity(0.1) }
-            return Color.clear
-        }
     }
 }
 
@@ -4257,211 +4032,7 @@ private final class SettingsLoopingPlayerController {
     }
 }
 
-struct Shelf: View {
-    @Default(.quickShareProvider) var quickShareProvider
-    @Default(.expandedDragDetection) var expandedDragDetection
-    @Default(.copyOnDrag) var copyOnDrag
-    @Default(.autoRemoveShelfItems) var autoRemoveShelfItems
-    @Default(.enableShelfConversion) var enableShelfConversion
-    @StateObject private var quickShareService = QuickShareService.shared
-    @ObservedObject private var fullDiskAccessPermission = FullDiskAccessPermissionStore.shared
-    @ObservedObject private var shelfFolderAccessPermission = ShelfFolderAccessPermissionStore.shared
-
-    private var hasDocumentsAndDownloadsAccess: Bool {
-        shelfFolderAccessPermission.hasDocumentsAndDownloadsAccess
-    }
-
-    private var canEnableShelf: Bool {
-        fullDiskAccessPermission.isAuthorized || hasDocumentsAndDownloadsAccess
-    }
-
-    private var selectedProvider: QuickShareProvider? {
-        quickShareService.availableProviders.first(where: { $0.id == quickShareProvider })
-    }
-
-    init() {
-        QuickShareService.shared.ensureDiscovered()
-    }
-
-    private func highlightID(_ title: String) -> String {
-        SettingsTab.shelf.highlightID(for: title)
-    }
-
-    var body: some View {
-        Form {
-            if !canEnableShelf || !fullDiskAccessPermission.isAuthorized {
-                Section {
-                    if !canEnableShelf {
-                        SettingsPermissionCallout(
-                            title: "Additional folder access required",
-                            message: "Enable Full Disk Access, or grant access to both Documents and Downloads folders to use Shelf.",
-                            icon: "folder.badge.questionmark",
-                            iconColor: .orange,
-                            requestButtonTitle: "Request Folder Access",
-                            openSettingsButtonTitle: "Open Privacy & Security",
-                            requestAction: { shelfFolderAccessPermission.requestAccessPrompt() },
-                            openSettingsAction: { shelfFolderAccessPermission.openSystemSettings() }
-                        )
-                    }
-
-                    if !fullDiskAccessPermission.isAuthorized {
-                        SettingsPermissionCallout(
-                            title: "Full Disk Access for global mode",
-                            message: "Without Full Disk Access, Shelf can only read files from Documents and Downloads. Grant Full Disk Access to make Shelf work globally.",
-                            icon: "externaldrive.fill",
-                            iconColor: .purple,
-                            requestButtonTitle: "Request Full Disk Access",
-                            openSettingsButtonTitle: "Open Privacy & Security",
-                            requestAction: { fullDiskAccessPermission.requestAccessPrompt() },
-                            openSettingsAction: { fullDiskAccessPermission.openSystemSettings() }
-                        )
-                    }
-                } header: {
-                    Text("Permissions")
-                }
-            }
-
-            Section {
-                Defaults.Toggle(key: .dynamicShelf) {
-                    Text("Enable shelf")
-                }
-                .disabled(!canEnableShelf)
-                .settingsHighlight(id: highlightID("Enable shelf"))
-
-                Defaults.Toggle(key: .openShelfByDefault) {
-                    Text("Open shelf tab by default if items added")
-                }
-                .settingsHighlight(id: highlightID("Open shelf tab by default if items added"))
-
-                Defaults.Toggle(key: .expandedDragDetection) {
-                    Text("Expanded drag detection area")
-                }
-                .settingsHighlight(id: highlightID("Expanded drag detection area"))
-
-                Defaults.Toggle(key: .copyOnDrag) {
-                    Text("Copy items on drag")
-                }
-                .settingsHighlight(id: highlightID("Copy items on drag"))
-
-                Defaults.Toggle(key: .allowMoveOnDrag) {
-                    Text("Allow moving files when dragging out")
-                }
-                .settingsHighlight(id: highlightID("Allow moving files when dragging out"))
-
-                Defaults.Toggle(key: .autoRemoveShelfItems) {
-                    Text("Remove from shelf after dragging")
-                }
-                .settingsHighlight(id: highlightID("Remove from shelf after dragging"))
-            } header: {
-                HStack {
-                    Text("General")
-                }
-            }
-
-            Section {
-                Picker("Quick Share Service", selection: $quickShareProvider) {
-                    ForEach(quickShareService.availableProviders, id: \.id) { provider in
-                        HStack {
-                            QuickShareProviderIconImage(provider: provider, size: 16)
-                            Text(provider.id)
-                        }
-                        .tag(provider.id)
-                    }
-                }
-                .pickerStyle(.menu)
-                .settingsHighlight(id: highlightID("Quick Share Service"))
-
-                if let selectedProvider {
-                    HStack {
-                        QuickShareProviderIconImage(provider: selectedProvider, size: 16)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Currently selected: \(selectedProvider.id)")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                            Text("Files dropped on the shelf will be shared via this service")
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    .padding(.vertical, 4)
-                }
-            } header: {
-                HStack {
-                    Text("Quick Share")
-                }
-            } footer: {
-                Text("Choose which service to use when sharing files from the shelf. Drag files onto the shelf or click the shelf button to pick files.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            
-            if quickShareProvider == "LocalSend" {
-                LocalSendSettingsSection(highlightID: highlightID)
-            }
-
-            Section {
-                Defaults.Toggle(key: .enableShelfConversion) {
-                    Text("Enable File Conversion")
-                }
-                .settingsHighlight(id: highlightID("Enable File Conversion"))
-
-                if enableShelfConversion {
-                    Defaults.Toggle(key: .shelfConversionReplacesOriginalItem) {
-                        Text("Replace the Original Item")
-                    }
-                    .settingsHighlight(id: highlightID("Replace the Original Item"))
-                }
-            } header: {
-                Text("Convert")
-            } footer: {
-                Text("Adds a \"Convert To\" menu when you right-click a file on the shelf, offering only the formats that file can actually become. The file on disk is never modified or deleted.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .accentColor(.effectiveAccent)
-        .navigationTitle("Shelf")
-        .onAppear {
-            fullDiskAccessPermission.refreshStatus()
-            shelfFolderAccessPermission.refreshStatus()
-        }
-    }
-}
-
 // MARK: - LocalSend Settings Section
-
-private struct LocalSendSettingsSection: View {
-    let highlightID: (String) -> String
-    
-    @Default(.localSendDevicePickerGlassMode) private var glassMode
-    @Default(.localSendDevicePickerLiquidGlassVariant) private var liquidGlassVariant
-    
-    var body: some View {
-        Section {
-            Picker("Device Picker Style", selection: $glassMode) {
-                ForEach(LockScreenGlassCustomizationMode.allCases) { mode in
-                    Text(mode.localizedName).tag(mode)
-                }
-            }
-            .pickerStyle(.menu)
-            
-            if glassMode == .customLiquid {
-                Picker("Liquid Glass Variant", selection: $liquidGlassVariant) {
-                    ForEach(LiquidGlassVariant.allCases) { variant in
-                        Text("Variant \(variant.rawValue)").tag(variant)
-                    }
-                }
-                .pickerStyle(.menu)
-            }
-        } header: {
-            Text("LocalSend device picker")
-        } footer: {
-            Text("Customize the appearance of the LocalSend device selection popup that appears when you drop files.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-    }
-}
 
 struct LiveActivitiesSettings: View {
     @ObservedObject var coordinator = DynamicIslandViewCoordinator.shared
@@ -7016,7 +6587,6 @@ struct Shortcuts: View {
     @Default(.enableTimerFeature) var enableTimerFeature
     @Default(.enableClipboardManager) var enableClipboardManager
     @Default(.enableShortcuts) var enableShortcuts
-    @Default(.enableStatsFeature) var enableStatsFeature
 
     private func highlightID(_ title: String) -> String {
         SettingsTab.shortcuts.highlightID(for: title)
@@ -7864,655 +7434,6 @@ private struct TimerPresetComponentControl: View {
     }
 }
 
-struct StatsSettings: View {
-    @ObservedObject var statsManager = StatsManager.shared
-    @Default(.enableStatsFeature) var enableStatsFeature
-    @Default(.enableLLMUsageFeature) var enableLLMUsageFeature
-    @Default(.enableNewAPIProvider) var enableNewAPIProvider
-    @Default(.enableOpenRouterProvider) var enableOpenRouterProvider
-    @Default(.enableDeepSeekProvider) var enableDeepSeekProvider
-    @Default(.statsStopWhenNotchCloses) var statsStopWhenNotchCloses
-    @Default(.statsUpdateInterval) var statsUpdateInterval
-    @Default(.showCpuGraph) var showCpuGraph
-    @Default(.showMemoryGraph) var showMemoryGraph
-    @Default(.showGpuGraph) var showGpuGraph
-    @Default(.showNetworkGraph) var showNetworkGraph
-    @Default(.showDiskGraph) var showDiskGraph
-    @Default(.cpuTemperatureUnit) var cpuTemperatureUnit
-    @State private var newAPIAccounts = Defaults[.newAPIAccounts]
-    @Default(.openRouterUsageAnalytics) var openRouterUsageAnalytics
-    @State private var openRouterAPIKey = ""
-    @State private var hasOpenRouterKey = false
-    @State private var isNewAPIEditorPresented = false
-    @State private var editingNewAPIAccount: NewAPIAccount?
-    @State private var accountPendingDeletion: NewAPIAccount?
-    @State private var newAPIAccountErrorMessage: String?
-    @State private var openRouterErrorMessage: String?
-    @State private var deepSeekAPIKey = ""
-    @State private var hasDeepSeekKey = false
-    @State private var deepSeekErrorMessage: String?
-
-    private func highlightID(_ title: String) -> String {
-        SettingsTab.stats.highlightID(for: title)
-    }
-
-    var enabledGraphsCount: Int {
-        [showCpuGraph, showMemoryGraph, showGpuGraph, showNetworkGraph, showDiskGraph].filter { $0 }.count
-    }
-
-    private var formattedUpdateInterval: String {
-        let seconds = Int(statsUpdateInterval.rounded())
-        if seconds >= 60 {
-            return "60 s (1 min)"
-        } else if seconds == 1 {
-            return "1 s"
-        } else {
-            return "\(seconds) s"
-        }
-    }
-
-    private var shouldShowStatsBatteryWarning: Bool {
-        !statsStopWhenNotchCloses && statsUpdateInterval <= 5
-    }
-
-    private func saveOpenRouterKey() {
-        let trimmed = openRouterAPIKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else {
-            openRouterErrorMessage = String(localized: "Enter an OpenRouter API key.")
-            return
-        }
-        do {
-            try OpenRouterKeychain.save(trimmed)
-            openRouterAPIKey = ""
-            hasOpenRouterKey = true
-            openRouterErrorMessage = nil
-            LLMUsageManager.shared.refreshAll(force: true)
-        } catch {
-            openRouterErrorMessage = error.localizedDescription
-        }
-    }
-
-    private func deleteOpenRouterKey() {
-        do {
-            try OpenRouterKeychain.delete()
-            openRouterAPIKey = ""
-            hasOpenRouterKey = false
-            openRouterErrorMessage = nil
-            LLMUsageManager.shared.refreshAll(force: true)
-        } catch {
-            openRouterErrorMessage = error.localizedDescription
-        }
-    }
-
-    private func saveDeepSeekKey() {
-        let trimmed = deepSeekAPIKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else {
-            deepSeekErrorMessage = String(localized: "Enter a DeepSeek API key.")
-            return
-        }
-        do {
-            try DeepSeekKeychain.save(trimmed)
-            deepSeekAPIKey = ""
-            hasDeepSeekKey = true
-            deepSeekErrorMessage = nil
-            LLMUsageManager.shared.refreshAll(force: true)
-        } catch {
-            deepSeekErrorMessage = error.localizedDescription
-        }
-    }
-
-    private func deleteDeepSeekKey() {
-        do {
-            try DeepSeekKeychain.delete()
-            deepSeekAPIKey = ""
-            hasDeepSeekKey = false
-            deepSeekErrorMessage = nil
-            LLMUsageManager.shared.refreshAll(force: true)
-        } catch {
-            deepSeekErrorMessage = error.localizedDescription
-        }
-    }
-
-    var body: some View {
-        Form {
-            Section {
-                Defaults.Toggle(key: .enableStatsFeature) {
-                    Text("Enable system stats monitoring")
-                }
-                .settingsHighlight(id: highlightID("Enable system stats monitoring"))
-                .onChange(of: enableStatsFeature) { _, newValue in
-                    if !newValue {
-                        statsManager.stopMonitoring()
-                    }
-                    // Note: Smart monitoring will handle starting when switching to stats tab
-                }
-
-                Defaults.Toggle(key: .enableLLMUsageFeature) {
-                    Text("Enable LLM Usage Monitor")
-                }
-                .settingsHighlight(id: highlightID("Enable LLM Usage Monitor"))
-
-                if enableLLMUsageFeature {
-                    Defaults.Toggle(key: .enableUsageRemainingDisplay) {
-                        Text("Show remaining quota instead of usage")
-                    }
-                    .settingsHighlight(id: highlightID("Show remaining quota instead of usage"))
-                }
-
-            } header: {
-                Text("General")
-            } footer: {
-                Text("When enabled, the Stats tab will display real-time system performance graphs. This feature requires system permissions and may use additional battery. Enabling LLM Usage Monitor adds a Usage tab that tracks token usage and spend across your configured AI providers.")
-                    .multilineTextAlignment(.trailing)
-                    .foregroundStyle(.secondary)
-                    .font(.caption)
-            }
-
-            if enableLLMUsageFeature {
-                Section {
-                    Defaults.Toggle(key: .enableClaudeProvider) {
-                        Text("Claude")
-                    }
-                    .settingsHighlight(id: highlightID("Claude Provider"))
-
-                    Defaults.Toggle(key: .enableCodexProvider) {
-                        Text("Codex")
-                    }
-                    .settingsHighlight(id: highlightID("Codex Provider"))
-
-                    CopilotUsageSettings()
-                        .settingsHighlight(id: highlightID("Copilot Provider"))
-
-                    Defaults.Toggle(key: .enableCursorProvider) {
-                        Text("Cursor")
-                    }
-                    .settingsHighlight(id: highlightID("Cursor Provider"))
-
-                    Defaults.Toggle(key: .enableAntigravityProvider) {
-                        Text("Antigravity")
-                    }
-                    .settingsHighlight(id: highlightID("Antigravity Provider"))
-
-                    Defaults.Toggle(key: .enableNewAPIProvider) {
-                        Text("New API")
-                    }
-                    .settingsHighlight(id: highlightID("New API Provider"))
-                    .onChange(of: enableNewAPIProvider) { _, _ in
-                        LLMUsageManager.shared.refreshAll(force: true)
-                    }
-
-                    Defaults.Toggle(key: .enableOpenRouterProvider) {
-                        Text("OpenRouter")
-                    }
-                    .settingsHighlight(id: highlightID("OpenRouter Provider"))
-                    .onChange(of: enableOpenRouterProvider) { _, _ in
-                        LLMUsageManager.shared.refreshAll(force: true)
-                    }
-
-                    Defaults.Toggle(key: .enableDeepSeekProvider) {
-                        Text("DeepSeek")
-                    }
-                    .settingsHighlight(id: highlightID("DeepSeek Provider"))
-                    .onChange(of: enableDeepSeekProvider) { _, _ in
-                        LLMUsageManager.shared.refreshAll(force: true)
-                    }
-                } header: {
-                    Text("LLM providers")
-                } footer: {
-                    Text("Choose which AI providers appear in the Usage tab.")
-                        .multilineTextAlignment(.trailing)
-                        .foregroundStyle(.secondary)
-                    .font(.caption)
-                }
-
-                Section {
-                    SecureField(hasOpenRouterKey ? "Replace saved API key" : "API key", text: $openRouterAPIKey)
-                        .textContentType(.password)
-                        .settingsHighlight(id: highlightID("OpenRouter API Key"))
-
-                    HStack {
-                        Button("Save OpenRouter Key") {
-                            saveOpenRouterKey()
-                        }
-                        .buttonStyle(.borderedProminent)
-
-                        Button("Remove Key", role: .destructive) {
-                            deleteOpenRouterKey()
-                        }
-                        .buttonStyle(.bordered)
-                        .disabled(!hasOpenRouterKey)
-                    }
-
-                    Toggle("Per-model analytics (management key)", isOn: $openRouterUsageAnalytics)
-                        .settingsHighlight(id: highlightID("OpenRouter Per-model Analytics"))
-                        .onChange(of: openRouterUsageAnalytics) { _, _ in
-                            LLMUsageManager.shared.refreshAll(force: true)
-                        }
-
-                    if let openRouterErrorMessage {
-                        Text(openRouterErrorMessage)
-                            .font(.caption)
-                            .foregroundStyle(.red)
-                    }
-                } header: {
-                    Text("OpenRouter")
-                } footer: {
-                    Text("A regular OpenRouter API key shows today's and this week's spend and the key's credit limit. Per-model token and request analytics need a management key, which can also create and delete API keys — only turn it on if you're comfortable storing one. The key is stored in the macOS Keychain.")
-                        .multilineTextAlignment(.trailing)
-                        .foregroundStyle(.secondary)
-                        .font(.caption)
-                }
-
-                if enableDeepSeekProvider {
-                    Section {
-                        SecureField(hasDeepSeekKey ? "Replace saved API key" : "API key", text: $deepSeekAPIKey)
-                            .textContentType(.password)
-                            .settingsHighlight(id: highlightID("DeepSeek API Key"))
-
-                        HStack {
-                            Button("Save DeepSeek Key") {
-                                saveDeepSeekKey()
-                            }
-                            .buttonStyle(.borderedProminent)
-
-                            Button("Remove Key", role: .destructive) {
-                                deleteDeepSeekKey()
-                            }
-                            .buttonStyle(.bordered)
-                            .disabled(!hasDeepSeekKey)
-                        }
-
-                        if let deepSeekErrorMessage {
-                            Text(deepSeekErrorMessage)
-                                .font(.caption)
-                                .foregroundStyle(.red)
-                        }
-                    } header: {
-                        Text("DeepSeek")
-                    } footer: {
-                        Text("Shows your prepaid DeepSeek balance and warns when it is too low for API calls. The key is stored in the macOS Keychain.")
-                            .multilineTextAlignment(.trailing)
-                            .foregroundStyle(.secondary)
-                            .font(.caption)
-                    }
-                }
-
-                Section {
-                    if newAPIAccounts.isEmpty {
-                        Text("Add one or more New API accounts to monitor their balance and usage.")
-                            .foregroundStyle(.secondary)
-                            .font(.caption)
-                    } else {
-                        ForEach(newAPIAccounts) { account in
-                            HStack(spacing: 10) {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(account.name)
-                                    Text(account.baseURL)
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                        .lineLimit(1)
-                                        .truncationMode(.middle)
-                                }
-
-                                Spacer()
-
-                                Button {
-                                    editingNewAPIAccount = account
-                                    isNewAPIEditorPresented = true
-                                } label: {
-                                    Image(systemName: "pencil")
-                                }
-                                .buttonStyle(.borderless)
-                                .help("Edit New API account")
-
-                                Button(role: .destructive) {
-                                    accountPendingDeletion = account
-                                } label: {
-                                    Image(systemName: "trash")
-                                }
-                                .buttonStyle(.borderless)
-                                .help("Delete New API account")
-                            }
-                        }
-                    }
-
-                    Button {
-                        editingNewAPIAccount = nil
-                        isNewAPIEditorPresented = true
-                    } label: {
-                        Label("Add New API Account", systemImage: "plus")
-                    }
-                    .buttonStyle(.bordered)
-                    .settingsHighlight(id: highlightID("New API Accounts"))
-                } header: {
-                    Text("New API accounts")
-                } footer: {
-                    Text("API keys are stored in the macOS Keychain. Balance and usage are shown in the quota units reported by your New API server.")
-                        .multilineTextAlignment(.trailing)
-                        .foregroundStyle(.secondary)
-                        .font(.caption)
-                }
-            }
-
-            if enableStatsFeature {
-                Section {
-                    Defaults.Toggle(key: .statsStopWhenNotchCloses) {
-                        Text("Stop monitoring after closing the notch")
-                    }
-                    .settingsHighlight(id: highlightID("Stop monitoring after closing the notch"))
-                    .help("When enabled, stats monitoring stops a few seconds after the notch closes.")
-
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack {
-                            Text("Update interval")
-                            Spacer()
-                            Text(formattedUpdateInterval)
-                                .foregroundStyle(.secondary)
-                        }
-
-                        Slider(value: $statsUpdateInterval, in: 1...60, step: 1)
-                            .accessibilityLabel("Stats update interval")
-
-                        Text("Controls how often system metrics refresh while monitoring is active.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-
-                    if shouldShowStatsBatteryWarning {
-                        Label {
-                            Text("High-frequency updates without a timeout can increase battery usage.")
-                        } icon: {
-                            Image(systemName: "exclamationmark.triangle.fill")
-                        }
-                        .font(.caption)
-                        .foregroundStyle(.orange)
-                        .padding(.top, 4)
-                    }
-                } header: {
-                    Text("Monitoring behavior")
-                } footer: {
-                    Text("Sampling can continue while the notch is closed when the timeout is disabled.")
-                        .multilineTextAlignment(.trailing)
-                        .foregroundStyle(.secondary)
-                        .font(.caption)
-                }
-
-                Section {
-                    Defaults.Toggle(key: .showCpuGraph) {
-                        Text("CPU Usage")
-                    }
-                    .settingsHighlight(id: highlightID("CPU Usage"))
-
-                    if showCpuGraph {
-                        SettingsSegmentedPicker(
-                            "Temperature unit",
-                            selection: $cpuTemperatureUnit,
-                            items: Array(LockScreenWeatherTemperatureUnit.allCases)
-                        ) { $0.localizedName }
-                        .settingsHighlight(id: highlightID("Temperature unit"))
-                    }
-                    Defaults.Toggle(key: .showMemoryGraph) {
-                        Text("Memory Usage")
-                    }
-                    .settingsHighlight(id: highlightID("Memory Usage"))
-                    Defaults.Toggle(key: .showGpuGraph) {
-                        Text("GPU Usage")
-                    }
-                    .settingsHighlight(id: highlightID("GPU Usage"))
-                    Defaults.Toggle(key: .showNetworkGraph) {
-                        Text("Network Activity")
-                    }
-                    .settingsHighlight(id: highlightID("Network Activity"))
-                    Defaults.Toggle(key: .showDiskGraph) {
-                        Text("Disk I/O")
-                    }
-                    .settingsHighlight(id: highlightID("Disk I/O"))
-                } header: {
-                    Text("Graph visibility")
-                } footer: {
-                    if enabledGraphsCount >= 4 {
-                        Text("With \(enabledGraphsCount) graphs enabled, the Dynamic Island will expand horizontally to accommodate all graphs in a single row.")
-                            .multilineTextAlignment(.trailing)
-                            .foregroundStyle(.secondary)
-                            .font(.caption)
-                    } else {
-                        Text("Each graph can be individually enabled or disabled. Network activity shows download/upload speeds, and disk I/O shows read/write speeds.")
-                            .multilineTextAlignment(.trailing)
-                            .foregroundStyle(.secondary)
-                            .font(.caption)
-                    }
-                }
-
-                Section {
-                    HStack {
-                        Text("Monitoring Status")
-                        Spacer()
-                        HStack(spacing: 4) {
-                            Circle()
-                                .fill(statsManager.isMonitoring ? .green : .red)
-                                .frame(width: 8, height: 8)
-                            Text(statsManager.isMonitoring ? "Active" : "Stopped")
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-
-                    if statsManager.isMonitoring {
-                        if showCpuGraph {
-                            HStack {
-                                Text("CPU Usage")
-                                Spacer()
-                                Text(statsManager.cpuUsageString)
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-
-                        if showMemoryGraph {
-                            HStack {
-                                Text("Memory Usage")
-                                Spacer()
-                                Text(statsManager.memoryUsageString)
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-
-                        if showGpuGraph {
-                            HStack {
-                                Text("GPU Usage")
-                                Spacer()
-                                Text(statsManager.gpuUsageString)
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-
-                        if showNetworkGraph {
-                            HStack {
-                                Text("Network Download")
-                                Spacer()
-                                Text(String(format: "%.1f MB/s", statsManager.networkDownload))
-                                    .foregroundStyle(.secondary)
-                            }
-
-                            HStack {
-                                Text("Network Upload")
-                                Spacer()
-                                Text(String(format: "%.1f MB/s", statsManager.networkUpload))
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-
-                        if showDiskGraph {
-                            HStack {
-                                Text("Disk Read")
-                                Spacer()
-                                Text(String(format: "%.1f MB/s", statsManager.diskRead))
-                                    .foregroundStyle(.secondary)
-                            }
-
-                            HStack {
-                                Text("Disk Write")
-                                Spacer()
-                                Text(String(format: "%.1f MB/s", statsManager.diskWrite))
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-
-                        HStack {
-                            Text("Last Updated")
-                            Spacer()
-                            Text(statsManager.lastUpdated, style: .relative)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                } header: {
-                    Text("Live performance data")
-                }
-
-                Section {
-                    HStack {
-                        Button(statsManager.isMonitoring ? "Stop Monitoring" : "Start Monitoring") {
-                            if statsManager.isMonitoring {
-                                statsManager.stopMonitoring()
-                            } else {
-                                statsManager.startMonitoring()
-                            }
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .foregroundColor(statsManager.isMonitoring ? .red : .blue)
-
-                        Spacer()
-
-                        Button("Clear Data") {
-                            statsManager.clearHistory()
-                        }
-                        .buttonStyle(.bordered)
-                        .disabled(statsManager.isMonitoring)
-                    }
-                } header: {
-                    Text("Controls")
-                }
-            }
-        }
-        .navigationTitle("Stats")
-        .onAppear {
-            newAPIAccounts = Defaults[.newAPIAccounts]
-            hasOpenRouterKey = OpenRouterKeychain.hasKey()
-            hasDeepSeekKey = DeepSeekKeychain.hasKey()
-        }
-        .sheet(isPresented: $isNewAPIEditorPresented) {
-            NewAPIAccountEditor(account: editingNewAPIAccount) { account, apiKey in
-                try NewAPIAccountStore.upsert(account, apiKey: apiKey)
-                newAPIAccounts = Defaults[.newAPIAccounts]
-                LLMUsageManager.shared.refreshAll(force: true)
-                isNewAPIEditorPresented = false
-            }
-        }
-        .confirmationDialog(
-            "Delete New API account?",
-            isPresented: Binding(
-                get: { accountPendingDeletion != nil },
-                set: { if !$0 { accountPendingDeletion = nil } }
-            ),
-            presenting: accountPendingDeletion
-        ) { account in
-            Button("Delete \(account.name)", role: .destructive) {
-                do {
-                    try NewAPIAccountStore.delete(account)
-                    newAPIAccounts = Defaults[.newAPIAccounts]
-                    LLMUsageManager.shared.refreshAll(force: true)
-                    accountPendingDeletion = nil
-                } catch {
-                    newAPIAccountErrorMessage = String(localized: "Failed to delete \(account.name): \(error.localizedDescription)")
-                }
-            }
-            Button("Cancel", role: .cancel) {
-                accountPendingDeletion = nil
-            }
-        } message: { account in
-            Text("This removes \(account.name) and its stored API key from Simple Notch.")
-        }
-        .alert("New API Account Error", isPresented: Binding(
-            get: { newAPIAccountErrorMessage != nil },
-            set: { if !$0 { newAPIAccountErrorMessage = nil } }
-        )) {
-            Button("OK", role: .cancel) { newAPIAccountErrorMessage = nil }
-        } message: {
-            Text(newAPIAccountErrorMessage ?? String(localized: "An unknown error occurred."))
-        }
-    }
-}
-
-private struct NewAPIAccountEditor: View {
-    let account: NewAPIAccount?
-    let onSave: (NewAPIAccount, String) throws -> Void
-
-    @Environment(\.dismiss) private var dismiss
-    @State private var name: String
-    @State private var baseURL: String
-    @State private var apiKey: String
-    @State private var errorMessage: String?
-
-    init(account: NewAPIAccount?, onSave: @escaping (NewAPIAccount, String) throws -> Void) {
-        self.account = account
-        self.onSave = onSave
-        _name = State(initialValue: account?.name ?? "")
-        _baseURL = State(initialValue: account?.baseURL ?? "https://")
-        _apiKey = State(initialValue: account.map { NewAPIKeychain.read(accountID: $0.id) ?? "" } ?? "")
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text(account == nil ? "Add New API Account" : "Edit New API Account")
-                .font(.title3.weight(.semibold))
-
-            Form {
-                TextField("Account name", text: $name)
-                TextField("Base URL", text: $baseURL)
-                    .textContentType(.URL)
-                SecureField("API key", text: $apiKey)
-                    .textContentType(.password)
-            }
-            .formStyle(.grouped)
-            .frame(width: 420)
-
-            if let errorMessage {
-                Text(errorMessage)
-                    .font(.caption)
-                    .foregroundStyle(.red)
-            }
-
-            HStack {
-                Spacer()
-                Button("Cancel") {
-                    dismiss()
-                }
-                .keyboardShortcut(.cancelAction)
-
-                Button("Save") {
-                    save()
-                }
-                .buttonStyle(.borderedProminent)
-                .keyboardShortcut(.defaultAction)
-            }
-        }
-        .padding(20)
-        .frame(width: 470)
-    }
-
-    private func save() {
-        let updated = NewAPIAccount(
-            id: account?.id ?? UUID(),
-            name: name,
-            baseURL: baseURL
-        )
-        do {
-            try onSave(updated, apiKey)
-            dismiss()
-        } catch {
-            errorMessage = error.localizedDescription
-        }
-    }
-}
-
 /// Renders the shortcut the user actually has bound, rather than a hard-coded
 /// string that silently goes stale the moment anyone rebinds it.
 @MainActor
@@ -9137,59 +8058,5 @@ struct AppIconImage: View {
             }
         }
         return nil
-    }
-}
-
-private struct QuickShareProviderIconImage: View {
-    let provider: QuickShareProvider
-    var size: CGFloat = 16
-
-    var body: some View {
-        Group {
-            if let imgData = provider.imageData, let nsImg = NSImage(data: imgData) {
-                Image(nsImage: nsImg.fitted(toSide: size))
-                    .clipShape(RoundedRectangle(cornerRadius: size * 0.2))
-            } else {
-                AppIconImage(
-                    bundleIdentifiers: provider.bundleIdentifiersFallback,
-                    assetFallback: provider.assetFallbackName,
-                    symbolFallback: provider.symbolFallbackName,
-                    symbolColor: .accentColor,
-                    size: size
-                )
-            }
-        }
-        .frame(width: size, height: size)
-    }
-}
-
-private extension QuickShareProvider {
-    var bundleIdentifiersFallback: [String] {
-        switch id {
-        case "LocalSend":
-            return ["org.localsend.localsend_app", "org.localsend.localsend"]
-        case "AirDrop":
-            return ["com.apple.finder"]
-        case "Mail":
-            return ["com.apple.mail"]
-        case "Messages":
-            return ["com.apple.MobileSMS", "com.apple.iChat"]
-        case "Notes":
-            return ["com.apple.Notes"]
-        case "Reminders":
-            return ["com.apple.reminders"]
-        case "Add to Safari Reading List":
-            return ["com.apple.Safari"]
-        default:
-            return []
-        }
-    }
-
-    var assetFallbackName: String? {
-        id == "LocalSend" ? "LocalSend" : nil
-    }
-
-    var symbolFallbackName: String {
-        id == "System Share Menu" ? "square.and.arrow.up.on.square" : "square.and.arrow.up"
     }
 }

@@ -24,7 +24,6 @@ struct DynamicIslandHeader: View {
     @ObservedObject var batteryModel = BatteryStatusViewModel.shared
     @ObservedObject var coordinator = DynamicIslandViewCoordinator.shared
     @ObservedObject var clipboardManager = ClipboardManager.shared
-    @ObservedObject var shelfState = ShelfStateViewModel.shared
     @ObservedObject var timerManager = TimerManager.shared
     @ObservedObject var doNotDisturbManager = DoNotDisturbManager.shared
     @State private var showClipboardPopover = false
@@ -71,7 +70,7 @@ struct DynamicIslandHeader: View {
                 // With the tab bar on the left it is drawn beside the content
                 // instead, so the header keeps only its trailing controls.
                 if !enableMinimalisticUI && tabBarPosition == .top {
-                    let shouldShowTabs = coordinator.alwaysShowTabs || vm.notchState == .open || !shelfState.items.isEmpty
+                    let shouldShowTabs = coordinator.alwaysShowTabs || vm.notchState == .open
                     if shouldShowTabs {
                         TabSelectionView()
                     }

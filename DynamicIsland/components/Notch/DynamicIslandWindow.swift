@@ -85,11 +85,9 @@ class DynamicIslandWindow: NSPanel {
 /// arrow-key seeking when that option is on.
 func notchTabTakesKeyboardInput(_ view: NotchViews, arrowKeySeekEnabled: Bool) -> Bool {
     switch view {
-    case .clipboard, .shelf, .timer, .extensionExperience:
+    case .clipboard, .timer:
         return true
     case .home:
         return arrowKeySeekEnabled
-    case .stats, .llmUsage:
-        return false
     }
 }

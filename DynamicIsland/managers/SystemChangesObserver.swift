@@ -16,6 +16,7 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
+import ApplicationServices
 import Foundation
 import CoreGraphics
 import Defaults
@@ -94,20 +95,24 @@ final class SystemChangesObserver: MediaKeyInterceptorDelegate {
         self.coordinator = coordinator
     }
 
+    /// Without Accessibility the volume keys cannot be intercepted, so macOS
+    /// shows its own overlay. Drawing ours as well would show the change twice.
+    private var canReplaceSystemOverlay: Bool { AXIsProcessTrusted() }
+
     func startObserving(volumeEnabled: Bool, brightnessEnabled: Bool, keyboardBacklightEnabled: Bool) {
         self.volumeEnabled = volumeEnabled
         self.brightnessEnabled = brightnessEnabled
         self.keyboardBacklightEnabled = keyboardBacklightEnabled
 
         volumeController.onVolumeChange = { [weak self] volume, muted in
-            guard let self, self.volumeEnabled else { return }
+            guard let self, self.volumeEnabled, self.canReplaceSystemOverlay else { return }
             let value = muted ? 0 : volume
             Task { @MainActor in
                 self.sendVolumeNotification(value: value, isMuted: muted)
             }
         }
         volumeController.onRouteChange = { [weak self] in
-            guard let self, self.volumeEnabled else { return }
+            guard let self, self.volumeEnabled, self.canReplaceSystemOverlay else { return }
             let muted = self.volumeController.isMuted
             Task { @MainActor in
                 self.sendVolumeNotification(value: muted ? 0 : self.volumeController.currentVolume, isMuted: muted)

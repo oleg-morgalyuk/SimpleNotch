@@ -2,7 +2,7 @@ import Foundation
 
 /// Stable preference identifiers; independent of the displayed tab labels.
 enum NotchOpenDestination: String, CaseIterable {
-    case automatic, lastUsed, home, shelf, timer, stats, llmUsage
+    case automatic, lastUsed, home, timer
 
     var isFixed: Bool { self != .automatic && self != .lastUsed }
 
@@ -20,14 +20,10 @@ enum NotchOpenDestination: String, CaseIterable {
 
 struct StandardNotchTabAvailability {
     var home: Bool
-    var shelf: Bool
     var timer: Bool
-    var stats: Bool
-    var llmUsage: Bool
 
     var available: [NotchOpenDestination] {
-        let tabs: [(NotchOpenDestination, Bool)] = [(.home, home), (.shelf, shelf), (.timer, timer), (.stats, stats),
-         (.llmUsage, llmUsage)]
+        let tabs: [(NotchOpenDestination, Bool)] = [(.home, home), (.timer, timer)]
         return tabs.compactMap { $0.1 ? $0.0 : nil }
     }
 }

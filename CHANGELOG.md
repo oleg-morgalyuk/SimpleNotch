@@ -7,7 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [3.1.1] - 2026-12-02
+## [Simple Notch 3.0.1] - 2026-12-03
+
+### Removed
+- **Shelf, downloads, system monitor, extensions and LLM usage:** Their tabs, live activities, settings and permissions are gone, including LocalSend, file conversion and the third-party extension service.
+
+### Fixed
+- **HUDs:** Without Accessibility permission the notch no longer draws a volume overlay on top of the system's.
+
+## [Simple Notch 3.1.1] - 2026-12-02
 
 ### Changed
 - **Fork:** Atoll 3.1.0 is now developed as Simple Notch, with its own app icon, bundle identifier and data folders. It starts with default settings and asks for permissions again.
