@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Notch:** A camera button in the open notch, and "Screenshot notch" in its right-click menu, save a picture of the notch and copy it to the clipboard. It needs no Screen Recording permission.
+
+### Fixed
+- **Notch:** With a light system theme, text in the notch, such as the Today view, is no longer drawn black on black.
+
 ## [Simple Notch 3.0.1] - 2026-12-03
 
 ### Removed

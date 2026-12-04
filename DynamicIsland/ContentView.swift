@@ -800,6 +800,12 @@ struct ContentView: View {
                 Button("Settings") {
                     SettingsWindowController.shared.showWindow()
                 }
+                Button("Screenshot notch") {
+                    // Wait for the menu to close before drawing.
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                        NotchSnapshot.capture(for: vm)
+                    }
+                }
 //                Button("Edit") { // Doesnt work....
 //                    let dn = DynamicNotch(content: EditPanelView())
 //                    dn.toggle()

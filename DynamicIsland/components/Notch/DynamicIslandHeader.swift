@@ -31,6 +31,8 @@ struct DynamicIslandHeader: View {
     @Default(.enableTimerFeature) var enableTimerFeature
     @Default(.timerDisplayMode) var timerDisplayMode
     @Default(.showClipboardIcon) var showClipboardIcon
+    @Default(.showScreenshotButton) private var showScreenshotButton
+    @State private var screenshotTaken = false
     @Default(.clipboardDisplayMode) var clipboardDisplayMode
     @Default(.clipboardProvider) var clipboardProvider
     @Default(.showBatteryIndicator) var showBatteryIndicator
@@ -175,6 +177,28 @@ struct DynamicIslandHeader: View {
                         }
                     }
                     
+                    if showScreenshotButton {
+                        Button(action: {
+                            guard NotchSnapshot.capture(for: vm) != nil else { return }
+                            screenshotTaken = true
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                                screenshotTaken = false
+                            }
+                        }) {
+                            Capsule()
+                                .fill(.black)
+                                .frame(width: 30, height: 30)
+                                .overlay {
+                                    headerGlyph(
+                                        screenshotTaken ? "checkmark" : "camera.viewfinder",
+                                        color: screenshotTaken ? .green : .white
+                                    )
+                                }
+                        }
+                        .buttonStyle(PlainButtonStyle())
+                        .help("Screenshot the notch and copy it")
+                    }
+
                     if Defaults[.settingsIconInNotch] {
                         Button(action: {
                             SettingsWindowController.shared.showWindow()
