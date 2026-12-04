@@ -755,6 +755,7 @@ extension Defaults.Keys {
         // MARK: Appearance
     static let showEmojis = Key<Bool>("showEmojis", default: false)
     static let settingsIconInNotch = Key<Bool>("settingsIconInNotch", default: true)
+    static let showScreenshotButton = Key<Bool>("showScreenshotButton", default: true)
     static let lightingEffect = Key<Bool>("lightingEffect", default: true)
     static let accentColor = Key<Color>("accentColor", default: Color.blue)
     static let enableShadow = Key<Bool>("enableShadow", default: true)
@@ -1162,8 +1163,11 @@ extension Defaults.Keys {
     static let showLiveCanvasInDynamicIsland = Key<Bool>("showLiveCanvasInDynamicIsland", default: false)
     
     // Helper to determine the default media controller
+    /// Now Playing follows whatever macOS reports, so YouTube in a browser,
+    /// Spotify and the rest show up without choosing a player. When the system
+    /// API is unavailable, `MusicManager` falls back to Apple Music.
     static var defaultMediaController: MediaControllerType {
-        .appleMusic
+        .nowPlaying
     }
     
     // Migration helper to convert from legacy enableGradient Boolean to new ProgressBarStyle enum

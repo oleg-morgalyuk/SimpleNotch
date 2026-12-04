@@ -51,6 +51,9 @@ class DynamicIslandWindow: NSPanel {
         titlebarAppearsTransparent = true
         backgroundColor = .clear
         isMovable = false
+        // The notch is black whatever the system theme is. Without this, a light
+        // theme draws default text black on black.
+        appearance = NSAppearance(named: .darkAqua)
         
         collectionBehavior = Self.pinnedCollectionBehavior
         
