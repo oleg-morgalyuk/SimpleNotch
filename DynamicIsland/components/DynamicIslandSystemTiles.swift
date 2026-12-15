@@ -82,7 +82,7 @@ struct DynamicIslandSystemTiles: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Label {
-                Text("Microphone privacy indicator runs automatically whenever apps access audio.")
+                Text("Camera privacy indicator runs automatically whenever apps use the camera.")
                     .font(.caption)
                     .foregroundStyle(.gray)
                     .lineLimit(3)
@@ -92,7 +92,7 @@ struct DynamicIslandSystemTiles: View {
                     .foregroundStyle(.gray)
             }
 
-            Text("Manage indicator preferences from Settings → Privacy. No manual microphone toggle is required.")
+            Text("Manage indicator preferences from Settings → Privacy. No manual camera toggle is required.")
                 .font(.caption2)
                 .foregroundStyle(.secondary)
                 .lineLimit(3)

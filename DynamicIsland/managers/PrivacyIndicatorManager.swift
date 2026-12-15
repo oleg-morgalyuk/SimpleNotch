@@ -25,52 +25,35 @@ import Defaults
 enum IndicatorLayout {
     case none
     case cameraOnly
-    case microphoneOnly
-    case cameraAndMicrophone
     case recordingOnly
     case recordingWithCamera
-    case recordingWithMicrophone
-    case recordingWithBoth
-    
+
     // Computed properties for UI positioning
     var showsRecordingPulsator: Bool {
         switch self {
-        case .recordingOnly, .recordingWithCamera, .recordingWithMicrophone, .recordingWithBoth:
+        case .recordingOnly, .recordingWithCamera:
             return true
         default:
             return false
         }
     }
-    
+
     var showsCameraIndicator: Bool {
         switch self {
-        case .cameraOnly, .cameraAndMicrophone, .recordingWithCamera, .recordingWithBoth:
+        case .cameraOnly, .recordingWithCamera:
             return true
         default:
             return false
         }
     }
-    
-    var showsMicrophoneIndicator: Bool {
-        switch self {
-        case .microphoneOnly, .cameraAndMicrophone, .recordingWithMicrophone, .recordingWithBoth:
-            return true
-        default:
-            return false
-        }
-    }
-    
+
     // Description for debugging
     var description: String {
         switch self {
         case .none: return "None"
         case .cameraOnly: return "Camera Only"
-        case .microphoneOnly: return "Microphone Only"
-        case .cameraAndMicrophone: return "Camera + Microphone"
         case .recordingOnly: return "Recording Only"
         case .recordingWithCamera: return "Recording + Camera"
-        case .recordingWithMicrophone: return "Recording + Microphone"
-        case .recordingWithBoth: return "Recording + Camera + Microphone"
         }
     }
 }
@@ -83,13 +66,11 @@ class PrivacyIndicatorManager: ObservableObject {
     
     // MARK: - Published Properties
     @Published var cameraActive: Bool = false
-    @Published var microphoneActive: Bool = false
     @Published var screenRecordingActive: Bool = false
     @Published var isMonitoring: Bool = false
     
     // MARK: - Child Monitors
     private let cameraMonitor = CameraMonitor()
-    private let microphoneMonitor = MicrophoneMonitor()
     private var screenRecordingManager: ScreenRecordingManager?
     
     // MARK: - Cancellables
@@ -107,35 +88,24 @@ class PrivacyIndicatorManager: ObservableObject {
     var indicatorLayout: IndicatorLayout {
         // Respect user settings
         let camera = cameraActive && Defaults[.enableCameraDetection]
-        let mic = microphoneActive && Defaults[.enableMicrophoneDetection]
         let recording = screenRecordingActive
-        
-        // 8 possible combinations
-        switch (recording, camera, mic) {
-        case (false, false, false):
+
+        switch (recording, camera) {
+        case (false, false):
             return .none
-        case (false, true, false):
+        case (false, true):
             return .cameraOnly
-        case (false, false, true):
-            return .microphoneOnly
-        case (false, true, true):
-            return .cameraAndMicrophone
-        case (true, false, false):
+        case (true, false):
             return .recordingOnly
-        case (true, true, false):
+        case (true, true):
             return .recordingWithCamera
-        case (true, false, true):
-            return .recordingWithMicrophone
-        case (true, true, true):
-            return .recordingWithBoth
         }
     }
     
     /// Check if any indicator is active (respecting user settings)
     var hasAnyIndicator: Bool {
         let showCamera = cameraActive && Defaults[.enableCameraDetection]
-        let showMic = microphoneActive && Defaults[.enableMicrophoneDetection]
-        return showCamera || showMic || screenRecordingActive
+        return showCamera || screenRecordingActive
     }
     
     // MARK: - Initialization
@@ -157,21 +127,6 @@ class PrivacyIndicatorManager: ObservableObject {
                     print("PrivacyIndicatorManager: 📷 Camera state: \(isActive)")
                     withAnimation(.smooth) {
                         self.cameraActive = isActive
-                    }
-                    self.logLayoutChange()
-                }
-            }
-            .store(in: &cancellables)
-        
-        // Bind microphone monitor
-        microphoneMonitor.$isMicActive
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] isActive in
-                guard let self = self else { return }
-                if self.microphoneActive != isActive {
-                    print("PrivacyIndicatorManager: 🎤 Microphone state: \(isActive)")
-                    withAnimation(.smooth) {
-                        self.microphoneActive = isActive
                     }
                     self.logLayoutChange()
                 }
@@ -206,17 +161,12 @@ class PrivacyIndicatorManager: ObservableObject {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.applyDetectionSettings() }
             .store(in: &cancellables)
-
-        Defaults.publisher(.enableMicrophoneDetection, options: [])
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in self?.applyDetectionSettings() }
-            .store(in: &cancellables)
     }
 
     /// Log layout changes for debugging
     private func logLayoutChange() {
         print("PrivacyIndicatorManager: 🔄 Layout changed to: \(indicatorLayout.description)")
-        print("PrivacyIndicatorManager: 📊 States - Camera: \(cameraActive), Mic: \(microphoneActive), Recording: \(screenRecordingActive)")
+        print("PrivacyIndicatorManager: 📊 States - Camera: \(cameraActive), Recording: \(screenRecordingActive)")
     }
     
     // MARK: - Public Methods
@@ -233,7 +183,7 @@ class PrivacyIndicatorManager: ObservableObject {
 
     /// Bring each child monitor in line with its setting.
     ///
-    /// Both monitors ignore a redundant start or stop and clear their published
+    /// The camera monitor ignores a redundant start or stop and clears its published
     /// state when stopped, so this is safe to call whenever a setting moves.
     private func applyDetectionSettings() {
         guard monitoringRequested else { return }
@@ -248,17 +198,7 @@ class PrivacyIndicatorManager: ObservableObject {
             cameraMonitor.stopMonitoring()
         }
 
-        if Defaults[.enableMicrophoneDetection] {
-            if microphoneMonitor.isMonitoringAvailable {
-                microphoneMonitor.startMonitoring()
-            } else {
-                print("PrivacyIndicatorManager: ⚠️ Microphone monitoring not available")
-            }
-        } else {
-            microphoneMonitor.stopMonitoring()
-        }
-
-        isMonitoring = cameraMonitor.isMonitoring || microphoneMonitor.isMonitoring
+        isMonitoring = cameraMonitor.isMonitoring
     }
     
     /// Stop monitoring all privacy indicators
@@ -269,15 +209,14 @@ class PrivacyIndicatorManager: ObservableObject {
         isMonitoring = false
         
         cameraMonitor.stopMonitoring()
-        microphoneMonitor.stopMonitoring()
         
         print("PrivacyIndicatorManager: ✅ All monitors stopped")
     }
     
     /// Toggle monitoring state
     ///
-    /// Asked against the request rather than the running monitors: with both
-    /// detection settings off a session is open with nothing in it, and reading
+    /// Asked against the request rather than the running monitors: with camera
+    /// detection off a session is open with nothing in it, and reading
     /// the monitors there would take the toggle for off and start one.
     func toggleMonitoring() {
         if monitoringRequested {
@@ -291,7 +230,6 @@ class PrivacyIndicatorManager: ObservableObject {
     func getStatusString() -> String {
         var status = "Privacy Indicators:\n"
         status += "  Camera: \(cameraActive ? "🟢 Active" : "⚪ Inactive")\n"
-        status += "  Microphone: \(microphoneActive ? "🟢 Active" : "⚪ Inactive")\n"
         status += "  Screen Recording: \(screenRecordingActive ? "🟢 Active" : "⚪ Inactive")\n"
         status += "  Layout: \(indicatorLayout.description)"
         return status
@@ -304,11 +242,6 @@ extension PrivacyIndicatorManager {
     /// Get camera monitor instance
     var camera: CameraMonitor {
         return cameraMonitor
-    }
-    
-    /// Get microphone monitor instance
-    var microphone: MicrophoneMonitor {
-        return microphoneMonitor
     }
     
     /// Get screen recording manager instance

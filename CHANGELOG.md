@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **Notch:** A camera button in the open notch, and "Screenshot notch" in its right-click menu, save a picture of the notch and copy it to the clipboard. It needs no Screen Recording permission.
 
+### Removed
+- **Privacy:** The microphone indicator is gone from the notch, along with its setting. macOS 27 already shows microphone use itself. The camera and screen recording indicators stay.
+
 ### Fixed
 - **Media:** The notch now follows whatever macOS reports as playing by default, so YouTube in a browser and other apps show up without picking a player. Apps that already chose a source in Settings keep it.
 - **Notch:** With a light system theme, text in the notch, such as the Today view, is no longer drawn black on black.

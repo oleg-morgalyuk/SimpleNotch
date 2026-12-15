@@ -21,14 +21,11 @@ import SwiftUI
 // MARK: - Privacy Indicator Type
 enum PrivacyIndicatorType {
     case camera
-    case microphone
     
     var icon: String {
         switch self {
         case .camera:
             return "video.fill"
-        case .microphone:
-            return "mic.fill"
         }
     }
     
@@ -36,8 +33,6 @@ enum PrivacyIndicatorType {
         switch self {
         case .camera:
             return String(localized: "Camera Active")
-        case .microphone:
-            return String(localized: "Microphone Active")
         }
     }
     
@@ -45,8 +40,6 @@ enum PrivacyIndicatorType {
         switch self {
         case .camera:
             return String(localized: "Camera is being used by an application")
-        case .microphone:
-            return String(localized: "Microphone is being used by an application")
         }
     }
 }
@@ -124,7 +117,7 @@ struct PrivacyIndicatorIcon: View {
 }
 
 // MARK: - Privacy Indicator Container
-/// Container view that shows both camera and microphone indicators based on layout
+/// Container view that shows the camera indicator based on layout
 struct PrivacyIndicatorContainer: View {
     // MARK: - Environment
     @EnvironmentObject var privacyManager: PrivacyIndicatorManager
@@ -142,13 +135,7 @@ struct PrivacyIndicatorContainer: View {
     // MARK: - Body
     var body: some View {
         HStack(spacing: spacing) {
-            // Microphone indicator (on the left when both are shown)
-            if privacyManager.indicatorLayout.showsMicrophoneIndicator {
-                PrivacyIndicatorIcon(type: .microphone, showLabel: showLabels)
-                    .transition(.scale.combined(with: .opacity))
-            }
-            
-            // Camera indicator (on the right when both are shown)
+            // Camera indicator
             if privacyManager.indicatorLayout.showsCameraIndicator {
                 PrivacyIndicatorIcon(type: .camera, showLabel: showLabels)
                     .transition(.scale.combined(with: .opacity))
@@ -191,31 +178,8 @@ struct PrivacyIndicatorDetailView: View {
             .background(Color.primary.opacity(0.05))
             .cornerRadius(10)
             
-            // Microphone status
-            HStack(spacing: 12) {
-                PrivacyIndicatorIcon(type: .microphone)
-                
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Microphone")
-                        .font(.subheadline.weight(.medium))
-                    
-                    Text(privacyManager.microphoneActive ? "Currently active" : "Not active")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                }
-                
-                Spacer()
-                
-                Circle()
-                    .fill(privacyManager.microphoneActive ? Color.green : Color.gray.opacity(0.3))
-                    .frame(width: 8, height: 8)
-            }
-            .padding(12)
-            .background(Color.primary.opacity(0.05))
-            .cornerRadius(10)
-            
             // Info text
-            Text("These indicators appear in the notch when apps are using your camera or microphone, matching macOS's native privacy indicators.")
+            Text("These indicators appear in the notch when apps are using your camera, matching macOS's native privacy indicators.")
                 .font(.caption)
                 .foregroundColor(.secondary)
                 .padding(.top, 4)
@@ -227,9 +191,7 @@ struct PrivacyIndicatorDetailView: View {
 #Preview("Single Indicators") {
     VStack(spacing: 20) {
         PrivacyIndicatorIcon(type: .camera)
-        PrivacyIndicatorIcon(type: .microphone)
         PrivacyIndicatorIcon(type: .camera, showLabel: true)
-        PrivacyIndicatorIcon(type: .microphone, showLabel: true)
     }
     .padding()
     .background(Color.black)
@@ -237,42 +199,23 @@ struct PrivacyIndicatorDetailView: View {
 
 #Preview("Container") {
     let manager = PrivacyIndicatorManager.shared
-    
-    VStack(spacing: 20) {
-        Text("Both Active")
-        PrivacyIndicatorContainer()
-            .onAppear {
-                manager.cameraActive = true
-                manager.microphoneActive = true
-            }
-        
-        Text("Camera Only")
-        PrivacyIndicatorContainer()
-            .onAppear {
-                manager.cameraActive = true
-                manager.microphoneActive = false
-            }
-        
-        Text("Microphone Only")
-        PrivacyIndicatorContainer()
-            .onAppear {
-                manager.cameraActive = false
-                manager.microphoneActive = true
-            }
-    }
-    .padding()
-    .background(Color.black)
-    .environmentObject(manager)
+
+    PrivacyIndicatorContainer()
+        .onAppear {
+            manager.cameraActive = true
+        }
+        .padding()
+        .background(Color.black)
+        .environmentObject(manager)
 }
 
 #Preview("Detail View") {
     let manager = PrivacyIndicatorManager.shared
-    
+
     PrivacyIndicatorDetailView()
         .padding()
         .environmentObject(manager)
         .onAppear {
             manager.cameraActive = true
-            manager.microphoneActive = false
         }
 }

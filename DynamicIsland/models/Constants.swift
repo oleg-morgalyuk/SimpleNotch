@@ -1127,9 +1127,8 @@ extension Defaults.Keys {
     static let focusMonitoringMode = Key<FocusMonitoringMode>("focusMonitoringMode", default: .withoutDevTools)
     static let showDoNotDisturbIndicator = Key<Bool>("showDoNotDisturbIndicator", default: true)
     
-    // MARK: Privacy Indicators (Camera & Microphone Detection)
+    // MARK: Privacy Indicators (Camera Detection; macOS shows the microphone itself)
     static let enableCameraDetection = Key<Bool>("enableCameraDetection", default: true)
-    static let enableMicrophoneDetection = Key<Bool>("enableMicrophoneDetection", default: true)
     
     // MARK: Lock Screen Features
     static let enableLockScreenLiveActivity = Key<Bool>("enableLockScreenLiveActivity", default: true)
