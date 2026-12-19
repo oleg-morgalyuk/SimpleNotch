@@ -450,7 +450,7 @@ struct LockScreenMusicPanel: View {
                     progressBar
                         .padding(.top, 10)
                         .frame(maxWidth: .infinity)
-                    playbackControls(alignment: .leading)
+                    playbackControls(alignment: .center)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             } else {
@@ -462,7 +462,7 @@ struct LockScreenMusicPanel: View {
                         expandedHeader
                         progressBar
                             .frame(maxWidth: .infinity)
-                        playbackControls(alignment: .leading)
+                        playbackControls(alignment: .center)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
 
@@ -856,7 +856,10 @@ struct LockScreenMusicPanel: View {
 
         switch control {
         case .none:
-            Spacer(minLength: 0)
+            // Holds the slot's width: a Spacer would grow and push the other
+            // buttons off centre when only one side of the row is empty.
+            Color.clear
+                .frame(width: controlFrameSize, height: controlFrameSize)
         case .playPause:
             playPauseButton
         case .trackBackward:

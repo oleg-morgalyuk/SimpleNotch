@@ -736,7 +736,10 @@ struct MusicControlsView: View {
     private func slotView(for control: MusicControlButton) -> some View {
         switch control {
         case .none:
-            Spacer(minLength: 0)
+            // Same size as a medium HoverButton, so an empty slot on one side
+            // does not push the transport buttons off centre.
+            Color.clear
+                .frame(width: 30, height: 30)
         case .playPause:
             HoverButton(
                 icon: musicManager.isPlaying ? (musicManager.isLiveStream ? "stop.fill" : "pause.fill") : "play.fill",
